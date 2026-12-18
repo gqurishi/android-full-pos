@@ -79,8 +79,9 @@ class DatabaseTest {
     }
 
     @Test fun `staff pins log in and must be unique`() = runTest {
-        staff.seedIfEmpty()
-        assertEquals("Sarah Mitchell", staff.findByPin("1234")?.name)
+        staff.seedIfEmpty(); staff.seedIfEmpty()
+        assertEquals(1, staff.staff.first().size) // a new install has one default admin
+        assertEquals(StaffRole.Admin, staff.findByPin("1111")?.role)
         assertNull(staff.findByPin("0000"))
 
         val dup = staff.save(StaffEdit(name = "New Person", role = StaffRole.Basic, pin = "1111"))
@@ -98,12 +99,13 @@ class DatabaseTest {
         assertTrue(demote is SaveStaffResult.Invalid)
         // Blank PIN keeps the old one.
         assertEquals(SaveStaffResult.Saved, staff.save(StaffEdit(id = sarah.id, name = "Sarah M", role = StaffRole.Admin, pin = "")))
-        assertEquals("Sarah M", staff.findByPin("1234")?.name)
+        assertEquals("Sarah M", staff.findByPin("1111")?.name)
     }
 
     @Test fun `inactive staff cannot log in, clock toggles`() = runTest {
         staff.seedIfEmpty()
-        val tom = staff.findByPin("1111")!!
+        staff.save(StaffEdit(name = "Tom Hughes", role = StaffRole.Basic, pin = "2222"))
+        val tom = staff.findByPin("2222")!!
         assertTrue(staff.toggleClock(tom.id, 1_000))
         assertFalse(staff.toggleClock(tom.id, 2_000))
         assertTrue(staff.toggleClock(tom.id, 3_000))

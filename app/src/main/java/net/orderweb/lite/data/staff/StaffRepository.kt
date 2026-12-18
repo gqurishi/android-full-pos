@@ -100,7 +100,7 @@ class RoomStaffRepository(private val db: AppDatabase) : StaffRepository {
         SaveStaffResult.Saved
     }
 
-    /** Adds starter staff on first launch so the till can be opened. */
+    /** On first launch adds one admin (PIN 1111) so the till can be opened; that admin then adds everyone else. */
     suspend fun seedIfEmpty() {
         if (dao.count() > 0) return
         SampleStaff.forEach { (staff, pin) ->
@@ -109,12 +109,10 @@ class RoomStaffRepository(private val db: AppDatabase) : StaffRepository {
     }
 
     companion object {
-        /** Starter staff. The admin should change these PINs. */
-        val SampleStaff = listOf(
-            Staff(0, "Sarah Mitchell", StaffRole.Admin) to "1234",
-            Staff(0, "Tom Hughes", StaffRole.Basic) to "1111",
-            Staff(0, "Aisha Khan", StaffRole.Basic) to "2580",
-        )
+        const val DEFAULT_ADMIN_PIN = "1111"
+
+        /** The only account on a new install. The admin should change this PIN in Staff. */
+        val SampleStaff = listOf(Staff(0, "Admin", StaffRole.Admin) to DEFAULT_ADMIN_PIN)
 
         fun hashPin(pin: String): String =
             MessageDigest.getInstance("SHA-256").digest("orderweb-lite:$pin".toByteArray())
