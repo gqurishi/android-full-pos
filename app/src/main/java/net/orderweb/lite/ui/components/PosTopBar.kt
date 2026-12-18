@@ -38,7 +38,6 @@ import net.orderweb.lite.ui.theme.AccentSoft
 import net.orderweb.lite.ui.theme.CardBorder
 import net.orderweb.lite.ui.theme.Ink
 import net.orderweb.lite.ui.theme.InkMuted
-import net.orderweb.lite.ui.theme.OrderWebBlue
 import net.orderweb.lite.ui.theme.Surface
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -85,14 +84,6 @@ fun PosTopBar(
                 }
             }
 
-            // Centre: product mark
-            Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
-                OrderWebLiteBadge()
-                Spacer(Modifier.width(10.dp))
-                Text("OrderWeb", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(" Lite", color = OrderWebBlue, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-            }
-
             // Right: time and Lock
             Row(
                 Modifier.align(Alignment.CenterEnd),
@@ -118,17 +109,6 @@ fun PosTopBar(
             }
         }
         HorizontalDivider(color = CardBorder)
-    }
-}
-
-/** Small blue tile with a white ring, the OrderWeb Lite app mark. */
-@Composable
-fun OrderWebLiteBadge(size: androidx.compose.ui.unit.Dp = 30.dp) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.25f)).background(OrderWebBlue),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(size * 0.5f).border(size * 0.1f, Surface, CircleShape))
     }
 }
 
