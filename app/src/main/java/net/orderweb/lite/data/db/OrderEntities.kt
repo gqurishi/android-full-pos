@@ -25,6 +25,9 @@ data class OrderEntity(
     val payment: String,
     @ColumnInfo(name = "total_pence") val totalPence: Long,
     @ColumnInfo(name = "print_count") val printCount: Int,
+    @ColumnInfo(name = "discount_pence", defaultValue = "0") val discountPence: Long = 0,
+    @ColumnInfo(defaultValue = "") val note: String = "",
+    @ColumnInfo(name = "tendered_pence") val tenderedPence: Long? = null,
 )
 
 @Entity(

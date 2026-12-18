@@ -188,10 +188,23 @@ private fun OrderDetail(order: Order, state: OrderHistoryState, actions: OrderHi
             }
             HorizontalDivider(color = CardBorder)
             Spacer(Modifier.height(10.dp))
+            if (order.discountPence > 0) {
+                Row {
+                    Text("Discount", color = InkMuted, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(formatPence(-order.discountPence), color = InkMuted, fontSize = 15.sp)
+                }
+            }
             Row {
                 Text("Total", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(formatPence(order.totalPence), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
+            order.changePence?.let { change ->
+                Row {
+                    Text("Cash ${formatPence(order.tenderedPence ?: 0)}, change", color = InkMuted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(formatPence(change), color = InkMuted, fontSize = 14.sp)
+                }
+            }
+            if (order.note.isNotBlank()) Text("Note: ${order.note}", color = InkMuted, fontSize = 14.sp)
             order.vatByRate.forEach { (rate, vat) ->
                 Row {
                     Text("Includes VAT at $rate%", color = InkMuted, fontSize = 14.sp, modifier = Modifier.weight(1f))

@@ -18,6 +18,11 @@ import net.orderweb.lite.feature.online.NewOrderAlert
 import net.orderweb.lite.feature.online.OnlineOrdersContent
 import net.orderweb.lite.feature.online.OnlineOrdersViewModel
 import net.orderweb.lite.navigation.Destination
+import kotlinx.coroutines.flow.first
+import net.orderweb.lite.data.order.Order
+import net.orderweb.lite.feature.sale.SaleDevices
+import net.orderweb.lite.feature.sale.SaleViewModel
+import net.orderweb.lite.print.ReceiptFormatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -140,6 +145,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun saleDevices() = object : SaleDevices {
+        override suspend fun openDrawer(): String? {
+            val printer = app.printService.defaultPrinter()?.takeIf { it.openDrawerOnCash } ?: return null
+            return app.printService.openDrawer(printer)
+        }
+
+        override suspend fun printReceipt(order: Order): String? {
+            val profile = app.businessRepository.profile.first()
+            return ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity))
+                .print("Receipt ${order.number}") { width -> ReceiptFormatter.format(order, profile, reprint = false, width = width) }
+        }
+    }
+
     private fun featureScreens() = FeatureScreens(
         menuEditor = {
             val vm: MenuEditorViewModel = viewModel(factory = MenuEditorViewModel.Factory(app.menuRepository))
@@ -193,6 +211,16 @@ class MainActivity : ComponentActivity() {
             )
             val s by vm.state.collectAsStateWithLifecycle()
             CloudSyncContent(s, vm)
+        },
+        sale = { type, frame ->
+            val who = login.session.collectAsStateWithLifecycle().value
+            val vm: SaleViewModel = viewModel(
+                key = "sale-${type.name}-${who?.id}",
+                factory = SaleViewModel.Factory(type, who?.name ?: "", app.menuRepository, app.orderRepository, app.heldOrders, saleDevices()),
+            )
+            val s by vm.state.collectAsStateWithLifecycle()
+            BackHandler(enabled = s.picker != null || s.dialog != null) { if (s.picker != null) vm.closePicker() else vm.closeDialog() }
+            frame(s, vm)
         },
         printers = {
             val vm: PrintersViewModel = viewModel(

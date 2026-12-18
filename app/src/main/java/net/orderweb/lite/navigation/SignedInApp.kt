@@ -11,6 +11,10 @@ import net.orderweb.lite.feature.placeholder.ComingSoon
 import net.orderweb.lite.feature.placeholder.SubPage
 import net.orderweb.lite.feature.settings.SettingsHubContent
 import java.time.LocalDateTime
+import net.orderweb.lite.data.order.OrderType
+import net.orderweb.lite.feature.sale.SaleActions
+import net.orderweb.lite.feature.sale.SaleScreen
+import net.orderweb.lite.feature.sale.SaleState
 
 /** Screens that need their own ViewModel, supplied by the activity (or by tests). */
 class FeatureScreens(
@@ -21,6 +25,8 @@ class FeatureScreens(
     val printers: @Composable () -> Unit = {},
     val onlineOrders: @Composable () -> Unit = {},
     val cloudSync: @Composable () -> Unit = {},
+    /** The till for one order type. Calls [frame] with the screen's state and actions. */
+    val sale: @Composable (type: OrderType, frame: @Composable (SaleState, SaleActions) -> Unit) -> Unit = { _, _ -> },
 )
 
 /** Shows the screen on top of the back stack. The staff member's role picks the home screen. */
@@ -61,8 +67,8 @@ fun SignedInApp(
             )
         }
         Destination.NewSale -> page("New sale") { StartOrder(onStart = { onOpen(Destination.Order(it)) }) }
-        is Destination.Order -> page("${destination.type.label} order") {
-            ComingSoon("${destination.type.label} order", "The order screen: menu, basket and payment.")
+        is Destination.Order -> screens.sale(destination.type) { state, actions ->
+            SaleScreen(state, actions, business, staff, now, isOnline, onBack, onLock)
         }
         // Basic and admin users can both look up and reprint orders.
         Destination.OrderHistory -> page("Order history") { screens.orderHistory() }

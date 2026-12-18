@@ -29,6 +29,9 @@ class OrderRepository(private val db: AppDatabase) {
     suspend fun markPrinted(orderId: Long) = dao.incrementPrintCount(orderId)
 
     suspend fun isEmpty() = dao.count() == 0
+
+    /** The number the next saved order will get. */
+    suspend fun nextNumber() = dao.maxNumber() + 1
 }
 
 private fun OrderWithLines.toModel() = Order(
@@ -42,9 +45,13 @@ private fun OrderWithLines.toModel() = Order(
     payment = runCatching { PaymentMethod.valueOf(order.payment) }.getOrDefault(PaymentMethod.Card),
     lines = lines.sortedBy { it.position }.map { OrderLine(it.name, it.quantity, it.unitPricePence, it.options, it.vatPercent) },
     printCount = order.printCount,
+    discountPence = order.discountPence,
+    note = order.note,
+    tenderedPence = order.tenderedPence,
 )
 
 private fun Order.toEntity() = OrderEntity(
     id = id, number = number, type = type.name, status = status.name, createdAt = createdAtMillis,
     staffName = staffName, reference = reference.trim(), payment = payment.name, totalPence = totalPence, printCount = printCount,
+    discountPence = discountPence, note = note.trim(), tenderedPence = tenderedPence,
 )

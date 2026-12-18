@@ -73,7 +73,7 @@ class OrdersTest {
         assertTrue(text.contains("Order #1042"))
         assertTrue(text.contains("2 x Latte"))
         assertTrue(text.contains("£9.40"))
-        assertTrue(text.contains("includes VAT at 20%") && text.contains("£1.56"))
+        assertTrue(text.contains("includes VAT at 20%") && text.contains("£1.57")) // 940 x 20/120 = 156.67, rounded
     }
 
     @Test fun `sample orders cover three days`() {

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "a03a1e73668fd44b232e463575dd539f",
+    "identityHash": "e51be8723f8d4141d038b09e69519268",
     "entities": [
       {
         "tableName": "category",
@@ -466,7 +466,7 @@
       },
       {
         "tableName": "orders",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `number` INTEGER NOT NULL, `type` TEXT NOT NULL, `status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `staff_name` TEXT NOT NULL, `reference` TEXT NOT NULL, `payment` TEXT NOT NULL, `total_pence` INTEGER NOT NULL, `print_count` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `number` INTEGER NOT NULL, `type` TEXT NOT NULL, `status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `staff_name` TEXT NOT NULL, `reference` TEXT NOT NULL, `payment` TEXT NOT NULL, `total_pence` INTEGER NOT NULL, `print_count` INTEGER NOT NULL, `discount_pence` INTEGER NOT NULL DEFAULT 0, `note` TEXT NOT NULL DEFAULT '', `tendered_pence` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -527,6 +527,25 @@
             "columnName": "print_count",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "discountPence",
+            "columnName": "discount_pence",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "tenderedPence",
+            "columnName": "tendered_pence",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -931,7 +950,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a03a1e73668fd44b232e463575dd539f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e51be8723f8d4141d038b09e69519268')"
     ]
   }
 }

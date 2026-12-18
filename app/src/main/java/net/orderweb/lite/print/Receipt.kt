@@ -65,10 +65,21 @@ object ReceiptFormatter {
             if (line.options.isNotBlank()) b.text("    ${line.options}")
         }
         b.rule()
+        if (order.discountPence > 0) {
+            b.pair("Subtotal", formatPence(order.subtotalPence))
+            b.pair("Discount", formatPence(-order.discountPence))
+        }
         b.pair("TOTAL", formatPence(order.totalPence), bold = true, big = true)
-        b.pair("Paid by ${order.payment.label}", formatPence(order.totalPence))
+        val tendered = order.tenderedPence
+        if (order.payment == net.orderweb.lite.data.order.PaymentMethod.Cash && tendered != null) {
+            b.pair("Cash", formatPence(tendered))
+            b.pair("Change", formatPence(order.changePence ?: 0), bold = true)
+        } else {
+            b.pair("Paid by ${order.payment.label}", formatPence(order.totalPence))
+        }
         order.vatByRate.forEach { (rate, vat) -> b.pair("  includes VAT at $rate%", formatPence(vat)) }
         if (business.vatNumber.isNotBlank()) b.text("VAT no. ${business.vatNumber}")
+        if (order.note.isNotBlank()) { b.rule(); b.text("Note: ${order.note}".take(width * 3)) }
         b.rule()
         b.center("Thank you!")
         return b.build()
