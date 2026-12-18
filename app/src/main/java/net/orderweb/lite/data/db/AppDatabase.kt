@@ -10,6 +10,7 @@ import androidx.room.RoomDatabase
         CategoryEntity::class, MenuItemEntity::class, OptionGroupEntity::class, MenuOptionEntity::class,
         StaffEntity::class, ClockEventEntity::class, BusinessProfileEntity::class,
         OrderEntity::class, OrderLineEntity::class, PrinterEntity::class,
+        OnlineOrderEntity::class, PrintJobEntity::class, OutboxEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -20,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun businessDao(): BusinessDao
     abstract fun orderDao(): OrderDao
     abstract fun printerDao(): PrinterDao
+    abstract fun cloudDao(): CloudDao
 
     companion object {
         fun create(context: Context): AppDatabase =

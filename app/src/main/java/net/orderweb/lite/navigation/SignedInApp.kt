@@ -19,6 +19,8 @@ class FeatureScreens(
     val businessProfile: @Composable () -> Unit,
     val orderHistory: @Composable () -> Unit = {},
     val printers: @Composable () -> Unit = {},
+    val onlineOrders: @Composable () -> Unit = {},
+    val cloudSync: @Composable () -> Unit = {},
 )
 
 /** Shows the screen on top of the back stack. The staff member's role picks the home screen. */
@@ -32,8 +34,9 @@ fun SignedInApp(
     onOpen: (Destination) -> Unit,
     onBack: () -> Unit,
     onLock: () -> Unit,
+    onlineOrders: Int = 0,
+    isOnline: Boolean = true,
 ) {
-    val onlineOrders = 3 // placeholder until online orders are wired up
     val page = @Composable { title: String, content: @Composable () -> Unit ->
         SubPage(title, business, staff, now, onBack, onLock, content)
     }
@@ -44,7 +47,7 @@ fun SignedInApp(
             StaffRole.Basic -> BasicHomeScreen(
                 business, staff, now,
                 onlineOrderCount = onlineOrders,
-                isOnline = true,
+                isOnline = isOnline,
                 onStartOrder = { onOpen(Destination.Order(it)) },
                 onOpen = { onOpen(Destination.of(it)) },
                 onLock = onLock,
@@ -63,6 +66,7 @@ fun SignedInApp(
         }
         // Basic and admin users can both look up and reprint orders.
         Destination.OrderHistory -> page("Order history") { screens.orderHistory() }
+        Destination.OnlineOrders -> page("Online orders") { screens.onlineOrders() }
         // Admin-only screens. Basic users have no way to reach them, and this guards it anyway.
         Destination.MenuEditor -> page("Menu editor") { if (isAdmin) screens.menuEditor() else AdminOnly() }
         Destination.Staff -> page("Staff") { if (isAdmin) screens.staff() else AdminOnly() }
@@ -70,6 +74,7 @@ fun SignedInApp(
             if (isAdmin) SettingsHubContent(onOpenBusinessProfile = { onOpen(Destination.BusinessProfile) }) else AdminOnly()
         }
         Destination.Printers -> page("Printers") { if (isAdmin) screens.printers() else AdminOnly() }
+        Destination.CloudSync -> page("Cloud sync") { if (isAdmin) screens.cloudSync() else AdminOnly() }
         Destination.BusinessProfile -> page("Business profile") { if (isAdmin) screens.businessProfile() else AdminOnly() }
         is Destination.Placeholder -> page(destination.feature.title) {
             ComingSoon(destination.feature.title, destination.feature.summary)

@@ -31,6 +31,7 @@ class HomeScreensScreenshotTest {
                     now = now,
                     screens = FeatureScreens({}, {}, {}),
                     onOpen = {}, onBack = {}, onLock = {},
+                    onlineOrders = 3,
                 )
             }
         }

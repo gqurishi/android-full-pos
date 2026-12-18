@@ -1,6 +1,23 @@
 package net.orderweb.lite
 
+import android.Manifest
+import android.media.RingtoneManager
+import android.os.Build
 import android.os.Bundle
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
+import net.orderweb.lite.cloud.CloudSyncService
+import net.orderweb.lite.cloud.Connection
+import net.orderweb.lite.cloud.PrintState
+import net.orderweb.lite.feature.cloud.CloudSyncContent
+import net.orderweb.lite.feature.cloud.CloudSyncViewModel
+import net.orderweb.lite.feature.online.NewOrderAlert
+import net.orderweb.lite.feature.online.OnlineOrdersContent
+import net.orderweb.lite.feature.online.OnlineOrdersViewModel
+import net.orderweb.lite.navigation.Destination
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import net.orderweb.lite.data.business.BusinessInfo
 import net.orderweb.lite.feature.login.LoginScreen
@@ -57,6 +75,23 @@ class MainActivity : ComponentActivity() {
                 val staff by login.session.collectAsStateWithLifecycle()
                 val stack by navigator.stack.collectAsStateWithLifecycle()
                 val screens = remember { featureScreens() }
+                val sync by app.cloudSync.status.collectAsStateWithLifecycle()
+                val onlineOrders by remember {
+                    app.database.cloudDao().observeOrders().map { list ->
+                        val open = list.filter { !it.cancelled && !it.completed && it.printState != PrintState.Skipped.name }
+                        open.size to list.count { !it.seen && !it.cancelled }
+                    }
+                }.collectAsStateWithLifecycle(0 to 0)
+                val (openOnline, unseen) = onlineOrders
+                val syncOn = sync.connection != Connection.Off && sync.connection != Connection.NotSetUp
+
+                // Ring until someone looks at new online orders.
+                LaunchedEffect(unseen > 0) {
+                    if (unseen > 0) {
+                        val tone = runCatching { RingtoneManager.getRingtone(this@MainActivity, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)) }.getOrNull()
+                        while (true) { runCatching { tone?.play() }; delay(4_000) }
+                    }
+                }
 
                 // Every sign-in starts on that person's home screen.
                 LaunchedEffect(staff) { navigator.reset() }
@@ -85,7 +120,20 @@ class MainActivity : ComponentActivity() {
                             onOpen = navigator::open,
                             onBack = { navigator.back() },
                             onLock = login::lock,
+                            onlineOrders = openOnline,
+                            isOnline = !syncOn || sync.connection == Connection.Online,
                         )
+                    }
+                    if (unseen > 0) {
+                        val viewing = current != null && stack.last() == Destination.OnlineOrders
+                        if (!viewing) {
+                            NewOrderAlert(
+                                count = unseen,
+                                onView = if (current != null) ({ navigator.open(Destination.OnlineOrders) }) else null,
+                                onDismiss = { app.appScope.launch { app.cloudSync.processor.markAllSeen() } },
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -124,6 +172,27 @@ class MainActivity : ComponentActivity() {
             val s by vm.state.collectAsStateWithLifecycle()
             val actions = remember(vm) { vm.actions(ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity))) }
             OrderHistoryContent(s, actions)
+        },
+        onlineOrders = {
+            val vm: OnlineOrdersViewModel = viewModel(factory = OnlineOrdersViewModel.Factory(app.database.cloudDao(), app.cloudSync))
+            val s by vm.state.collectAsStateWithLifecycle()
+            BackHandler(enabled = s.completing != null) { vm.cancelComplete() }
+            OnlineOrdersContent(s, vm)
+        },
+        cloudSync = {
+            val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+            val vm: CloudSyncViewModel = viewModel(
+                factory = CloudSyncViewModel.Factory(app.cloudSettings, app.cloudSync, app.orderWebApi, app.database.cloudDao()) { enabled ->
+                    if (enabled) {
+                        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        CloudSyncService.start(this@MainActivity)
+                    } else {
+                        CloudSyncService.stop(this@MainActivity)
+                    }
+                },
+            )
+            val s by vm.state.collectAsStateWithLifecycle()
+            CloudSyncContent(s, vm)
         },
         printers = {
             val vm: PrintersViewModel = viewModel(
