@@ -21,6 +21,7 @@ import net.orderweb.lite.feature.staff.StaffContent
 import net.orderweb.lite.feature.staff.StaffDraft
 import net.orderweb.lite.feature.staff.StaffUiState
 import net.orderweb.lite.ui.theme.OrderWebTheme
+import net.orderweb.lite.feature.orders.range
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -108,4 +109,43 @@ class AdminScreensScreenshotTest {
             )
         }),
     )
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-xhdpi")
+class OrderHistoryScreenshotTest {
+    private val zone = ZoneId.of("Europe/London")
+    private val today = java.time.LocalDate.now(zone)
+    private val orders = net.orderweb.lite.data.order.SampleOrders.generate(today, zone)
+        .mapIndexed { i, o -> o.copy(id = i + 1L, number = 1001 + i) }
+        .reversed()
+    private val todays = net.orderweb.lite.feature.orders.Period.Today.range(today, zone)
+        .let { (from, to) -> orders.filter { it.createdAtMillis in from until to } }
+
+    private fun shot(name: String, state: net.orderweb.lite.feature.orders.OrderHistoryState, staff: Staff = Staff(2, "Tom Hughes", StaffRole.Basic)) =
+        captureRoboImage("build/outputs/roborazzi/$name.png") {
+            OrderWebTheme {
+                SignedInApp(
+                    staff, Destination.OrderHistory, BusinessInfo.Sample, LocalDateTime.now(zone),
+                    FeatureScreens({}, {}, {}, {
+                        net.orderweb.lite.feature.orders.OrderHistoryContent(
+                            state,
+                            Proxy.newProxyInstance(javaClass.classLoader, arrayOf(net.orderweb.lite.feature.orders.OrderHistoryActions::class.java)) { _, _, _ -> null }
+                                as net.orderweb.lite.feature.orders.OrderHistoryActions,
+                            zone = zone,
+                        )
+                    }),
+                    {}, {}, {},
+                )
+            }
+        }
+
+    @Test fun today() = shot("orders_1_today", net.orderweb.lite.feature.orders.OrderHistoryState(orders = todays, selectedId = todays[2].id))
+
+    @Test fun search() {
+        val hit = orders.filter { it.number == todays[5].number }
+        shot("orders_2_search", net.orderweb.lite.feature.orders.OrderHistoryState(period = net.orderweb.lite.feature.orders.Period.All, query = "${hit[0].number}", orders = hit, selectedId = hit[0].id,
+            message = "Reprint of order #${hit[0].number} sent"))
+    }
 }

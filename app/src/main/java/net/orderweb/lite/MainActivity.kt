@@ -23,6 +23,9 @@ import net.orderweb.lite.data.business.BusinessInfo
 import net.orderweb.lite.feature.login.LoginScreen
 import net.orderweb.lite.feature.login.LoginViewModel
 import net.orderweb.lite.feature.menu.MenuEditorContent
+import net.orderweb.lite.feature.orders.OrderHistoryContent
+import net.orderweb.lite.feature.orders.OrderHistoryViewModel
+import net.orderweb.lite.print.SystemReceiptPrinter
 import net.orderweb.lite.feature.menu.MenuEditorViewModel
 import net.orderweb.lite.feature.settings.BusinessProfileContent
 import net.orderweb.lite.feature.settings.BusinessProfileViewModel
@@ -112,6 +115,12 @@ class MainActivity : ComponentActivity() {
                 onRemoveLogo = vm::removeLogo,
                 onSave = vm::save,
             )
+        },
+        orderHistory = {
+            val vm: OrderHistoryViewModel = viewModel(factory = OrderHistoryViewModel.Factory(app.orderRepository, app.businessRepository))
+            val s by vm.state.collectAsStateWithLifecycle()
+            val actions = remember(vm) { vm.actions(SystemReceiptPrinter(this@MainActivity)) }
+            OrderHistoryContent(s, actions)
         },
     )
 }

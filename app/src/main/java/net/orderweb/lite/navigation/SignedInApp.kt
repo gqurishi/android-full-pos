@@ -17,6 +17,7 @@ class FeatureScreens(
     val menuEditor: @Composable () -> Unit,
     val staff: @Composable () -> Unit,
     val businessProfile: @Composable () -> Unit,
+    val orderHistory: @Composable () -> Unit = {},
 )
 
 /** Shows the screen on top of the back stack. The staff member's role picks the home screen. */
@@ -59,6 +60,8 @@ fun SignedInApp(
         is Destination.Order -> page("${destination.type.label} order") {
             ComingSoon("${destination.type.label} order", "The order screen: menu, basket and payment.")
         }
+        // Basic and admin users can both look up and reprint orders.
+        Destination.OrderHistory -> page("Order history") { screens.orderHistory() }
         // Admin-only screens. Basic users have no way to reach them, and this guards it anyway.
         Destination.MenuEditor -> page("Menu editor") { if (isAdmin) screens.menuEditor() else AdminOnly() }
         Destination.Staff -> page("Staff") { if (isAdmin) screens.staff() else AdminOnly() }

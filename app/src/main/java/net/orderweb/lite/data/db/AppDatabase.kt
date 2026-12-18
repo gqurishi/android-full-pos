@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
     entities = [
         CategoryEntity::class, MenuItemEntity::class, OptionGroupEntity::class, MenuOptionEntity::class,
         StaffEntity::class, ClockEventEntity::class, BusinessProfileEntity::class,
+        OrderEntity::class, OrderLineEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -17,6 +18,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun menuDao(): MenuDao
     abstract fun staffDao(): StaffDao
     abstract fun businessDao(): BusinessDao
+    abstract fun orderDao(): OrderDao
 
     companion object {
         fun create(context: Context): AppDatabase =

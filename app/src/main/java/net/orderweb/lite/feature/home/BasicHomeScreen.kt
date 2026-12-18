@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 import net.orderweb.lite.data.business.BusinessInfo
 import net.orderweb.lite.data.staff.Staff
 import net.orderweb.lite.navigation.Feature
-import net.orderweb.lite.navigation.OrderType
+import net.orderweb.lite.data.order.OrderType
 import net.orderweb.lite.ui.components.PosTopBar
 import net.orderweb.lite.ui.theme.Accent
 import net.orderweb.lite.ui.theme.CardBorder

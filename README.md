@@ -7,6 +7,7 @@ Offline-first Android POS for small cafés and takeaways (Kotlin, Jetpack Compos
 - **Roles**: basic users get the cashier home (Eat-in / Takeaway); admins get the 12-tile admin home. Lock logs out fully.
 - **Menu editor** (admin): categories (colour, order, hide) and items (price, VAT, allergens, sold out, options such as milk and size).
 - **Staff** (admin): add staff, role and PIN; see who is clocked in. At least one active admin is always kept.
+- **Order history** (everyone): find orders by number, filter by day and type, see the receipt and reprint it (Android print service for now). Test builds add sample orders.
 - **Settings > Business profile** (admin): logo, name, contact details, address. Name and logo show on the PIN screen and top bar.
 - Everything is stored on the device (Room). First launch adds a sample café menu and starter staff:
   Sarah `1234` (admin), Tom `1111`, Aisha `2580`. PINs are stored hashed.

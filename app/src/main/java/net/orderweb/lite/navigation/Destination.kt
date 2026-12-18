@@ -1,5 +1,7 @@
 package net.orderweb.lite.navigation
 
+import net.orderweb.lite.data.order.OrderType
+
 /** Screens reachable once a staff member has signed in. */
 sealed interface Destination {
     /** Basic users get the cashier home, admins the admin home. */
@@ -11,6 +13,7 @@ sealed interface Destination {
     data class Order(val type: OrderType) : Destination
 
     data object MenuEditor : Destination
+    data object OrderHistory : Destination
     data object Staff : Destination
     data object Settings : Destination
     data object BusinessProfile : Destination
@@ -24,12 +27,11 @@ sealed interface Destination {
             Feature.MenuEditor -> MenuEditor
             Feature.Staff -> Staff
             Feature.Settings -> Settings
+            Feature.OrderHistory -> OrderHistory
             else -> Placeholder(feature)
         }
     }
 }
-
-enum class OrderType(val label: String) { EatIn("Eat-in"), Takeaway("Takeaway") }
 
 enum class Feature(val title: String, val summary: String) {
     OnlineOrders("Online orders", "Orders placed on your OrderWeb website, ready to accept and print."),

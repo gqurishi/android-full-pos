@@ -1,5 +1,6 @@
 package net.orderweb.lite.navigation
 
+import net.orderweb.lite.data.order.OrderType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import net.orderweb.lite.navigation.OrderType
+import net.orderweb.lite.data.order.OrderType
 import net.orderweb.lite.ui.theme.Accent
 import net.orderweb.lite.ui.theme.AccentSoft
 import net.orderweb.lite.ui.theme.CardBorder
