@@ -1,0 +1,30 @@
+package net.orderweb.lite.navigation
+
+/** Screens reachable once a staff member has signed in. */
+sealed interface Destination {
+    /** Basic users get the cashier home, admins the admin home. */
+    data object Home : Destination
+
+    /** Eat-in / Takeaway chooser, opened from the admin's New sale tile. */
+    data object NewSale : Destination
+
+    data class Order(val type: OrderType) : Destination
+
+    /** Stand-in for a feature that is not built yet. */
+    data class Placeholder(val feature: Feature) : Destination
+}
+
+enum class OrderType(val label: String) { EatIn("Eat-in"), Takeaway("Takeaway") }
+
+enum class Feature(val title: String, val summary: String) {
+    OnlineOrders("Online orders", "Orders placed on your OrderWeb website, ready to accept and print."),
+    OrderHistory("Order history", "Today's and past orders, with reprint and refund."),
+    MenuEditor("Menu editor", "Categories, items, prices, options and allergens."),
+    Staff("Staff", "Add staff, set PINs and choose who is an admin."),
+    Reports("Reports", "Sales by day, item, payment type and staff member."),
+    Printers("Printers", "Receipt and kitchen printers."),
+    Payments("Payments", "Card reader, cash and other payment types."),
+    Settings("Settings", "Business details, tax, receipts and tills."),
+    CloudSync("Cloud sync", "Connection to OrderWeb cloud and last sync time."),
+    CashDrawer("Cash drawer", "Open the drawer, float, pay-ins and pay-outs, end of day count."),
+}

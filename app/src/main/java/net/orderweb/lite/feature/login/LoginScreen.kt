@@ -33,9 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,10 +49,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import net.orderweb.lite.ui.components.BusinessLogo
 import net.orderweb.lite.ui.components.PosIcons
 import net.orderweb.lite.ui.components.PoweredByOrderWeb
+import net.orderweb.lite.ui.components.rememberNow
 import net.orderweb.lite.ui.theme.DotEmpty
 import net.orderweb.lite.ui.theme.ErrorRed
 import net.orderweb.lite.ui.theme.Ink
@@ -316,16 +314,3 @@ private fun ClockInOutButton(active: Boolean, onClick: () -> Unit, modifier: Mod
 
 private val TimeFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.UK)
 private val DateFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.UK)
-
-/** Current time, refreshed every few seconds so the clock stays on the minute. */
-@Composable
-fun rememberNow(): LocalDateTime {
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(5_000)
-            now = LocalDateTime.now()
-        }
-    }
-    return now
-}

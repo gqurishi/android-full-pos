@@ -22,3 +22,9 @@ val DotEmpty = Color(0xFFD1D5DB)
 // Status
 val ErrorRed = Color(0xFFDC2626)
 val SuccessGreen = Color(0xFF16A34A)
+
+// Signed-in screens
+val Accent = Color(0xFF7C3AED)
+val AccentSoft = Color(0xFFF1EBFE)
+val PageBackground = Color(0xFFF3F4F7)
+val CardBorder = Color(0xFFE4E6EB)

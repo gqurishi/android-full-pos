@@ -19,7 +19,7 @@ class PinPadLogicTest {
     @Test fun `fourth digit signs in`() {
         val (state, result) = type("1234")
         assertTrue(result is LoginResult.SignedIn)
-        assertEquals("Sarah", (result as LoginResult.SignedIn).staff.name)
+        assertEquals(net.orderweb.lite.data.staff.StaffRole.Admin, (result as LoginResult.SignedIn).staff.role)
         assertEquals("", state.pin)
     }
 

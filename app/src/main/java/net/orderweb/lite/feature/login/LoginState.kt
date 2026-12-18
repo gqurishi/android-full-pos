@@ -49,7 +49,7 @@ class PinPadLogic(private val staff: StaffRepository) {
             PinMode.ClockInOut -> {
                 val nowIn = clockedIn.add(match.id) || run { clockedIn.remove(match.id); false }
                 val verb = if (nowIn) "clocked in" else "clocked out"
-                LoginUiState(notice = "${match.name} $verb") to LoginResult.Clocked(match, nowIn)
+                LoginUiState(notice = "${match.name.substringBefore(' ')} $verb") to LoginResult.Clocked(match, nowIn)
             }
         }
     }

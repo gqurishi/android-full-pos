@@ -13,17 +13,18 @@ class LoginViewModel : ViewModel() {
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
-    private val _signedIn = MutableStateFlow<Staff?>(null)
-    val signedIn: StateFlow<Staff?> = _signedIn.asStateFlow()
+    private val _session = MutableStateFlow<Staff?>(null)
+    /** The signed-in staff member, or null while the PIN screen shows. */
+    val session: StateFlow<Staff?> = _session.asStateFlow()
 
     fun onDigit(d: Char) {
         val (next, result) = logic.digit(_state.value, d)
         _state.value = next
-        if (result is LoginResult.SignedIn) _signedIn.value = result.staff
+        if (result is LoginResult.SignedIn) _session.value = result.staff
     }
 
     fun onBackspace() { _state.value = logic.backspace(_state.value) }
     fun onClear() { _state.value = logic.clear(_state.value) }
     fun onClockInOut() { _state.value = logic.toggleClockMode(_state.value) }
-    fun signOut() { _signedIn.value = null }
+    fun lock() { _session.value = null }
 }

@@ -13,9 +13,9 @@ class InMemoryStaffRepository(
 
     companion object {
         val SampleStaff = listOf(
-            Staff(id = "1", name = "Sarah", role = StaffRole.Manager, pin = "1234"),
-            Staff(id = "2", name = "Tom", role = StaffRole.Staff, pin = "1111"),
-            Staff(id = "3", name = "Aisha", role = StaffRole.Staff, pin = "2580"),
+            Staff(id = "1", name = "Sarah Mitchell", role = StaffRole.Admin, pin = "1234"),
+            Staff(id = "2", name = "Tom Hughes", role = StaffRole.Basic, pin = "1111"),
+            Staff(id = "3", name = "Aisha Khan", role = StaffRole.Basic, pin = "2580"),
         )
     }
 }
