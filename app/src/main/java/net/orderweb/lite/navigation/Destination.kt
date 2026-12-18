@@ -10,8 +10,23 @@ sealed interface Destination {
 
     data class Order(val type: OrderType) : Destination
 
+    data object MenuEditor : Destination
+    data object Staff : Destination
+    data object Settings : Destination
+    data object BusinessProfile : Destination
+
     /** Stand-in for a feature that is not built yet. */
     data class Placeholder(val feature: Feature) : Destination
+
+    companion object {
+        /** Where a home-screen button goes: the built screen, or a placeholder. */
+        fun of(feature: Feature): Destination = when (feature) {
+            Feature.MenuEditor -> MenuEditor
+            Feature.Staff -> Staff
+            Feature.Settings -> Settings
+            else -> Placeholder(feature)
+        }
+    }
 }
 
 enum class OrderType(val label: String) { EatIn("Eat-in"), Takeaway("Takeaway") }

@@ -2,11 +2,14 @@
 
 Offline-first Android POS for small cafés and takeaways (Kotlin, Jetpack Compose).
 
-## Stage 1: staff PIN login and home screens
-- 4-digit PIN pad; the fourth digit signs in automatically.
-- **Clock In / Out** switches the pad to clock mode; the next PIN clocks that person in or out.
-- After the PIN, admins see the 12-tile admin home; basic users see the cashier home (Eat-in / Takeaway). Every other button opens a placeholder page; Lock returns to the PIN screen.
-- Placeholder staff (no backend yet): Sarah `1234` (admin), Tom `1111` (basic), Aisha `2580` (basic).
+## What's built
+- **PIN login**: 4-digit PIN; the fourth digit signs in. **Clock In / Out** then a PIN records a clock in or out.
+- **Roles**: basic users get the cashier home (Eat-in / Takeaway); admins get the 12-tile admin home. Lock logs out fully.
+- **Menu editor** (admin): categories (colour, order, hide) and items (price, VAT, allergens, sold out, options such as milk and size).
+- **Staff** (admin): add staff, role and PIN; see who is clocked in. At least one active admin is always kept.
+- **Settings > Business profile** (admin): logo, name, contact details, address. Name and logo show on the PIN screen and top bar.
+- Everything is stored on the device (Room). First launch adds a sample café menu and starter staff:
+  Sarah `1234` (admin), Tom `1111`, Aisha `2580`. PINs are stored hashed.
 
 ## Build
 ```

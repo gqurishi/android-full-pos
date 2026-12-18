@@ -2,7 +2,8 @@ package net.orderweb.lite.navigation
 
 import com.github.takahirom.roborazzi.captureRoboImage
 import net.orderweb.lite.data.business.BusinessInfo
-import net.orderweb.lite.data.staff.InMemoryStaffRepository
+import net.orderweb.lite.data.staff.Staff
+import net.orderweb.lite.data.staff.StaffRole
 import net.orderweb.lite.ui.theme.OrderWebTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,8 +18,8 @@ import java.time.LocalDateTime
 @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-xhdpi")
 class HomeScreensScreenshotTest {
     private val now = LocalDateTime.of(2026, 12, 18, 16, 16)
-    private val admin = InMemoryStaffRepository.SampleStaff[0]
-    private val basic = InMemoryStaffRepository.SampleStaff[1]
+    private val admin = Staff(1, "Sarah Mitchell", StaffRole.Admin)
+    private val basic = Staff(2, "Tom Hughes", StaffRole.Basic)
 
     private fun shot(name: String, admin: Boolean, destination: Destination) =
         captureRoboImage("build/outputs/roborazzi/$name.png") {
@@ -28,6 +29,7 @@ class HomeScreensScreenshotTest {
                     destination = destination,
                     business = BusinessInfo.Sample,
                     now = now,
+                    screens = FeatureScreens({}, {}, {}),
                     onOpen = {}, onBack = {}, onLock = {},
                 )
             }

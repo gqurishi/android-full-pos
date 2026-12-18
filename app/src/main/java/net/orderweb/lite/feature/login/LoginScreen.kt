@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import net.orderweb.lite.ui.components.BusinessLogo
+import net.orderweb.lite.ui.components.LogoImage
 import net.orderweb.lite.ui.components.PosIcons
 import net.orderweb.lite.ui.components.PoweredByOrderWeb
 import net.orderweb.lite.ui.components.rememberNow
@@ -83,13 +84,14 @@ fun LoginScreen(
     onClear: () -> Unit,
     onClockInOut: () -> Unit,
     modifier: Modifier = Modifier,
+    logoPath: String? = null,
     now: LocalDateTime = rememberNow(),
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(Surface)) {
         val wide = maxWidth >= 840.dp
         Row(Modifier.fillMaxSize()) {
             if (wide) {
-                BrandPanel(businessName, Modifier.fillMaxHeight().weight(0.455f))
+                BrandPanel(businessName, logoPath, Modifier.fillMaxHeight().weight(0.455f))
             }
             PinPanel(
                 state = state,
@@ -106,13 +108,15 @@ fun LoginScreen(
 }
 
 @Composable
-private fun BrandPanel(businessName: String, modifier: Modifier = Modifier) {
+private fun BrandPanel(businessName: String, logoPath: String?, modifier: Modifier = Modifier) {
     Box(modifier.background(Brush.verticalGradient(listOf(PanelTop, PanelBottom)))) {
         Column(
             Modifier.align(Alignment.Center).offset(y = (-24).dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BusinessLogo(businessName, size = 165.dp)
+            LogoImage(logoPath, Modifier.size(width = 260.dp, height = 200.dp)) {
+                BusinessLogo(businessName, size = 165.dp)
+            }
             Spacer(Modifier.height(36.dp))
             Text("Welcome back!", color = Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))

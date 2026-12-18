@@ -1,0 +1,25 @@
+package net.orderweb.lite.data.db
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+@Database(
+    entities = [
+        CategoryEntity::class, MenuItemEntity::class, OptionGroupEntity::class, MenuOptionEntity::class,
+        StaffEntity::class, ClockEventEntity::class, BusinessProfileEntity::class,
+    ],
+    version = 1,
+    exportSchema = true,
+)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun menuDao(): MenuDao
+    abstract fun staffDao(): StaffDao
+    abstract fun businessDao(): BusinessDao
+
+    companion object {
+        fun create(context: Context): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, "orderweb-lite.db").build()
+    }
+}

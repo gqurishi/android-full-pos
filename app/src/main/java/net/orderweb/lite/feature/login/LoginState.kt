@@ -25,13 +25,12 @@ sealed interface LoginResult {
 }
 
 /**
- * Plain Kotlin state holder for the PIN pad, so it can be unit tested and
- * reused on iPad later. The Android ViewModel wraps it.
+ * Plain Kotlin state holder for the PIN pad, so it can be unit tested.
+ * The Android ViewModel wraps it.
  */
 class PinPadLogic(private val staff: StaffRepository) {
-    private val clockedIn = mutableSetOf<String>()
 
-    fun digit(state: LoginUiState, d: Char): Pair<LoginUiState, LoginResult?> {
+    suspend fun digit(state: LoginUiState, d: Char): Pair<LoginUiState, LoginResult?> {
         if (state.pin.length >= PIN_LENGTH) return state to null
         val pin = state.pin + d
         val typing = state.copy(pin = pin, error = null, notice = null)
@@ -47,12 +46,16 @@ class PinPadLogic(private val staff: StaffRepository) {
         return when (state.mode) {
             PinMode.SignIn -> LoginUiState() to LoginResult.SignedIn(match)
             PinMode.ClockInOut -> {
-                val nowIn = clockedIn.add(match.id) || run { clockedIn.remove(match.id); false }
+                val nowIn = staff.toggleClock(match.id)
                 val verb = if (nowIn) "clocked in" else "clocked out"
-                LoginUiState(notice = "${match.name.substringBefore(' ')} $verb") to LoginResult.Clocked(match, nowIn)
+                LoginUiState(notice = "${match.firstName} $verb") to LoginResult.Clocked(match, nowIn)
             }
         }
     }
+
+    /** The state after typing [d], before any check. */
+    fun typed(state: LoginUiState, d: Char) =
+        if (state.pin.length >= PIN_LENGTH) state else state.copy(pin = state.pin + d, error = null, notice = null)
 
     fun backspace(state: LoginUiState) =
         state.copy(pin = state.pin.dropLast(1), error = null, notice = null)

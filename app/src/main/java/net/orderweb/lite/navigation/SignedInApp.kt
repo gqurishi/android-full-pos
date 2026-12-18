@@ -9,7 +9,15 @@ import net.orderweb.lite.feature.home.BasicHomeScreen
 import net.orderweb.lite.feature.home.StartOrder
 import net.orderweb.lite.feature.placeholder.ComingSoon
 import net.orderweb.lite.feature.placeholder.SubPage
+import net.orderweb.lite.feature.settings.SettingsHubContent
 import java.time.LocalDateTime
+
+/** Screens that need their own ViewModel, supplied by the activity (or by tests). */
+class FeatureScreens(
+    val menuEditor: @Composable () -> Unit,
+    val staff: @Composable () -> Unit,
+    val businessProfile: @Composable () -> Unit,
+)
 
 /** Shows the screen on top of the back stack. The staff member's role picks the home screen. */
 @Composable
@@ -18,13 +26,16 @@ fun SignedInApp(
     destination: Destination,
     business: BusinessInfo,
     now: LocalDateTime,
+    screens: FeatureScreens,
     onOpen: (Destination) -> Unit,
     onBack: () -> Unit,
     onLock: () -> Unit,
 ) {
     val onlineOrders = 3 // placeholder until online orders are wired up
-    fun page(title: String, content: @Composable () -> Unit) =
-        @Composable { SubPage(title, business, staff, now, onBack, onLock, content) }
+    val page = @Composable { title: String, content: @Composable () -> Unit ->
+        SubPage(title, business, staff, now, onBack, onLock, content)
+    }
+    val isAdmin = staff.role == StaffRole.Admin
 
     when (destination) {
         Destination.Home -> when (staff.role) {
@@ -33,25 +44,33 @@ fun SignedInApp(
                 onlineOrderCount = onlineOrders,
                 isOnline = true,
                 onStartOrder = { onOpen(Destination.Order(it)) },
-                onOpen = { onOpen(Destination.Placeholder(it)) },
+                onOpen = { onOpen(Destination.of(it)) },
                 onLock = onLock,
             )
             StaffRole.Admin -> AdminHomeScreen(
                 business, staff, now,
                 onlineOrderCount = onlineOrders,
                 onNewSale = { onOpen(Destination.NewSale) },
-                onOpen = { onOpen(Destination.Placeholder(it)) },
+                onOpen = { onOpen(Destination.of(it)) },
                 onLock = onLock,
             )
         }
-        Destination.NewSale -> page("New sale") {
-            StartOrder(onStart = { onOpen(Destination.Order(it)) })
-        }()
+        Destination.NewSale -> page("New sale") { StartOrder(onStart = { onOpen(Destination.Order(it)) }) }
         is Destination.Order -> page("${destination.type.label} order") {
             ComingSoon("${destination.type.label} order", "The order screen: menu, basket and payment.")
-        }()
+        }
+        // Admin-only screens. Basic users have no way to reach them, and this guards it anyway.
+        Destination.MenuEditor -> page("Menu editor") { if (isAdmin) screens.menuEditor() else AdminOnly() }
+        Destination.Staff -> page("Staff") { if (isAdmin) screens.staff() else AdminOnly() }
+        Destination.Settings -> page("Settings") {
+            if (isAdmin) SettingsHubContent(onOpenBusinessProfile = { onOpen(Destination.BusinessProfile) }) else AdminOnly()
+        }
+        Destination.BusinessProfile -> page("Business profile") { if (isAdmin) screens.businessProfile() else AdminOnly() }
         is Destination.Placeholder -> page(destination.feature.title) {
             ComingSoon(destination.feature.title, destination.feature.summary)
-        }()
+        }
     }
 }
+
+@Composable
+private fun AdminOnly() = ComingSoon("Admins only", "Ask an admin to open this.")

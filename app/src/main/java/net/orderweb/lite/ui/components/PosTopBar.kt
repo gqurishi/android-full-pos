@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,9 @@ fun PosTopBar(
                         .border(1.dp, Accent.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(business.initials, color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    LogoImage(business.logoPath, Modifier.size(44.dp).background(Surface), ContentScale.Crop) {
+                        Text(business.initials, color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
