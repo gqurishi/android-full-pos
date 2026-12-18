@@ -39,13 +39,13 @@ import net.orderweb.lite.ui.theme.InkMuted
 import net.orderweb.lite.ui.theme.Surface
 
 /**
- * "Start a new order" with Eat-in and Takeaway. The basic home shows it
+ * "Start Order" with Eat-in and Takeaway. The basic home shows it
  * directly; the admin reaches it through New sale, so there is one sales flow.
  */
 @Composable
 fun StartOrder(onStart: (OrderType) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.widthIn(max = 1100.dp).padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Start a new order", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text("Start Order", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(28.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             OrderTypeCard(
