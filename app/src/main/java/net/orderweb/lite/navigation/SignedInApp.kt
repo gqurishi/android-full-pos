@@ -18,6 +18,7 @@ class FeatureScreens(
     val staff: @Composable () -> Unit,
     val businessProfile: @Composable () -> Unit,
     val orderHistory: @Composable () -> Unit = {},
+    val printers: @Composable () -> Unit = {},
 )
 
 /** Shows the screen on top of the back stack. The staff member's role picks the home screen. */
@@ -68,6 +69,7 @@ fun SignedInApp(
         Destination.Settings -> page("Settings") {
             if (isAdmin) SettingsHubContent(onOpenBusinessProfile = { onOpen(Destination.BusinessProfile) }) else AdminOnly()
         }
+        Destination.Printers -> page("Printers") { if (isAdmin) screens.printers() else AdminOnly() }
         Destination.BusinessProfile -> page("Business profile") { if (isAdmin) screens.businessProfile() else AdminOnly() }
         is Destination.Placeholder -> page(destination.feature.title) {
             ComingSoon(destination.feature.title, destination.feature.summary)

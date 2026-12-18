@@ -26,6 +26,9 @@ import net.orderweb.lite.feature.menu.MenuEditorContent
 import net.orderweb.lite.feature.orders.OrderHistoryContent
 import net.orderweb.lite.feature.orders.OrderHistoryViewModel
 import net.orderweb.lite.print.SystemReceiptPrinter
+import net.orderweb.lite.print.ThermalReceiptPrinter
+import net.orderweb.lite.feature.printers.PrintersContent
+import net.orderweb.lite.feature.printers.PrintersViewModel
 import net.orderweb.lite.feature.menu.MenuEditorViewModel
 import net.orderweb.lite.feature.settings.BusinessProfileContent
 import net.orderweb.lite.feature.settings.BusinessProfileViewModel
@@ -119,8 +122,16 @@ class MainActivity : ComponentActivity() {
         orderHistory = {
             val vm: OrderHistoryViewModel = viewModel(factory = OrderHistoryViewModel.Factory(app.orderRepository, app.businessRepository))
             val s by vm.state.collectAsStateWithLifecycle()
-            val actions = remember(vm) { vm.actions(SystemReceiptPrinter(this@MainActivity)) }
+            val actions = remember(vm) { vm.actions(ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity))) }
             OrderHistoryContent(s, actions)
+        },
+        printers = {
+            val vm: PrintersViewModel = viewModel(
+                factory = PrintersViewModel.Factory(app.printerRepository, app.printService, app.usbPrinters, app.networkScanner, app.businessRepository),
+            )
+            val s by vm.state.collectAsStateWithLifecycle()
+            BackHandler(enabled = s.editor != null) { vm.close() }
+            PrintersContent(s, vm)
         },
     )
 }

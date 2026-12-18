@@ -14,6 +14,7 @@ sealed interface Destination {
 
     data object MenuEditor : Destination
     data object OrderHistory : Destination
+    data object Printers : Destination
     data object Staff : Destination
     data object Settings : Destination
     data object BusinessProfile : Destination
@@ -28,6 +29,7 @@ sealed interface Destination {
             Feature.Staff -> Staff
             Feature.Settings -> Settings
             Feature.OrderHistory -> OrderHistory
+            Feature.Printers -> Printers
             else -> Placeholder(feature)
         }
     }

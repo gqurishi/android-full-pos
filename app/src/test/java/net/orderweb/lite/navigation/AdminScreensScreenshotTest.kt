@@ -149,3 +149,59 @@ class OrderHistoryScreenshotTest {
             message = "Reprint of order #${hit[0].number} sent"))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-xhdpi")
+class PrintersScreenshotTest {
+    private val counter = net.orderweb.lite.data.printer.PrinterConfig(1, "Front counter", net.orderweb.lite.data.printer.PrinterConnection.Network("192.168.1.87"), isDefault = true)
+    private val kitchen = net.orderweb.lite.data.printer.PrinterConfig(2, "Back office", net.orderweb.lite.data.printer.PrinterConnection.Usb(0x0483, 0x5743, "Xprinter XP-Q801 (0483:5743)"), net.orderweb.lite.data.printer.PaperWidth.Mm58)
+    private val list = net.orderweb.lite.feature.printers.PrintersState(
+        printers = listOf(counter, kitchen),
+        status = mapOf(
+            1L to net.orderweb.lite.feature.printers.PrinterStatus(true, "Test page sent"),
+            2L to net.orderweb.lite.feature.printers.PrinterStatus(false, "USB printer not found. Check the cable and that the printer is switched on."),
+        ),
+    )
+
+    private fun shot(name: String, state: net.orderweb.lite.feature.printers.PrintersState) =
+        captureRoboImage("build/outputs/roborazzi/$name.png") {
+            OrderWebTheme {
+                SignedInApp(
+                    Staff(1, "Sarah Mitchell", StaffRole.Admin), Destination.Printers, BusinessInfo.Sample, LocalDateTime.of(2026, 12, 18, 21, 30),
+                    FeatureScreens({}, {}, {}, {}, {
+                        net.orderweb.lite.feature.printers.PrintersContent(
+                            state,
+                            Proxy.newProxyInstance(javaClass.classLoader, arrayOf(net.orderweb.lite.feature.printers.PrintersActions::class.java)) { _, _, _ -> null }
+                                as net.orderweb.lite.feature.printers.PrintersActions,
+                        )
+                    }),
+                    {}, {}, {},
+                )
+            }
+        }
+
+    @Test fun list() = shot("printers_1_list", list)
+
+    @Test fun empty() = shot("printers_2_empty", net.orderweb.lite.feature.printers.PrintersState())
+
+    @Test fun addNetwork() = shot(
+        "printers_3_add_network",
+        list.copy(
+            editor = net.orderweb.lite.feature.printers.PrinterDraft(name = "Front counter", host = "192.168.1.87"),
+            found = listOf("192.168.1.87", "192.168.1.120"), tabletIp = "192.168.1.20",
+            editorStatus = net.orderweb.lite.feature.printers.PrinterStatus(true, "Test page sent"),
+        ),
+    )
+
+    @Test fun addUsb() = shot(
+        "printers_4_add_usb",
+        list.copy(
+            editor = net.orderweb.lite.feature.printers.PrinterDraft(
+                name = "Back office", kind = net.orderweb.lite.feature.printers.ConnectionKind.Usb,
+                usb = net.orderweb.lite.feature.printers.UsbChoice(0x0483, 0x5743, "Xprinter XP-Q801 (0483:5743)"),
+            ),
+            usbDevices = listOf(net.orderweb.lite.feature.printers.UsbChoice(0x0483, 0x5743, "Xprinter XP-Q801 (0483:5743)")),
+        ),
+    )
+}

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "778d3aee0c021c2f210be9102d487c66",
+    "identityHash": "0c6a4af3dc4c06455b3f1e711000fbf7",
     "entities": [
       {
         "tableName": "category",
@@ -639,11 +639,84 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "printer",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, `host` TEXT, `port` INTEGER, `usb_vendor_id` INTEGER, `usb_product_id` INTEGER, `usb_label` TEXT, `paper` TEXT NOT NULL, `is_default` INTEGER NOT NULL, `open_drawer_on_cash` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "host",
+            "columnName": "host",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "port",
+            "columnName": "port",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "usbVendorId",
+            "columnName": "usb_vendor_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "usbProductId",
+            "columnName": "usb_product_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "usbLabel",
+            "columnName": "usb_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "paper",
+            "columnName": "paper",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDefault",
+            "columnName": "is_default",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openDrawerOnCash",
+            "columnName": "open_drawer_on_cash",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '778d3aee0c021c2f210be9102d487c66')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0c6a4af3dc4c06455b3f1e711000fbf7')"
     ]
   }
 }

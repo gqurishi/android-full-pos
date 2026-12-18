@@ -18,7 +18,8 @@ class SystemReceiptPrinter(private val activity: Activity) : ReceiptPrinter {
     // Held until printing starts, so the WebView is not collected mid-layout.
     private var pending: WebView? = null
 
-    override suspend fun print(receipt: Receipt, jobName: String): String? = withContext(Dispatchers.Main) {
+    override suspend fun print(jobName: String, build: (width: Int) -> Receipt): String? = withContext(Dispatchers.Main) {
+        val receipt = build(42)
         runCatching {
             val html = buildString {
                 append("<html><body style='margin:0'><pre style='font-family:monospace;font-size:11px;line-height:1.35'>")

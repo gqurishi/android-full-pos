@@ -9,6 +9,10 @@ import net.orderweb.lite.data.db.AppDatabase
 import net.orderweb.lite.data.menu.MenuRepository
 import net.orderweb.lite.data.order.OrderRepository
 import net.orderweb.lite.data.order.SampleOrders
+import net.orderweb.lite.data.printer.PrinterRepository
+import net.orderweb.lite.print.PrintService
+import net.orderweb.lite.print.escpos.NetworkScanner
+import net.orderweb.lite.print.escpos.UsbPrinters
 import java.time.LocalDate
 import java.time.ZoneId
 import net.orderweb.lite.data.staff.RoomStaffRepository
@@ -21,6 +25,10 @@ class OrderWebLiteApp : Application() {
     val staffRepository by lazy { RoomStaffRepository(database) }
     val businessRepository by lazy { BusinessRepository(this, database) }
     val orderRepository by lazy { OrderRepository(database) }
+    val printerRepository by lazy { PrinterRepository(database) }
+    val usbPrinters by lazy { UsbPrinters(this) }
+    val networkScanner by lazy { NetworkScanner(this) }
+    val printService by lazy { PrintService(printerRepository, usbPrinters) }
 
     override fun onCreate() {
         super.onCreate()

@@ -94,8 +94,10 @@ class OrderHistoryViewModel(
             if (ui.value.printing) return
             ui.update { it.copy(printing = true) }
             viewModelScope.launch {
-                val receipt = ReceiptFormatter.format(order, business.profile.first(), reprint = true, zone = zone)
-                val error = printer.print(receipt, "Order ${order.number}")
+                val profile = business.profile.first()
+                val error = printer.print("Order ${order.number}") { width ->
+                    ReceiptFormatter.format(order, profile, reprint = true, zone = zone, width = width)
+                }
                 if (error == null) orders.markPrinted(order.id)
                 ui.update { it.copy(printing = false, message = error ?: "Reprint of order #${order.number} sent") }
             }
