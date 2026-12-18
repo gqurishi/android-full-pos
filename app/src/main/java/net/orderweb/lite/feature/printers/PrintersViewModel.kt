@@ -85,6 +85,7 @@ data class PrintersState(
     val scanning: Boolean = false,
     val found: List<String>? = null,
     val tabletIp: String? = null,
+    val printMode: net.orderweb.lite.data.printer.SalePrintMode = net.orderweb.lite.data.printer.SalePrintMode.AskAfterPayment,
 )
 
 interface PrintersActions {
@@ -100,6 +101,7 @@ interface PrintersActions {
     fun setDefault(printer: PrinterConfig)
     fun refreshUsb()
     fun scanNetwork()
+    fun setPrintMode(mode: net.orderweb.lite.data.printer.SalePrintMode)
 }
 
 class PrintersViewModel(
@@ -108,10 +110,11 @@ class PrintersViewModel(
     private val usb: UsbPrinters,
     private val scanner: NetworkScanner,
     private val business: BusinessRepository,
+    private val printSettings: net.orderweb.lite.data.printer.SalePrintSettings,
 ) : ViewModel(), PrintersActions {
     private val ui = MutableStateFlow(PrintersState())
 
-    val state: StateFlow<PrintersState> = combine(ui, repo.printers) { ui, printers -> ui.copy(printers = printers) }
+    val state: StateFlow<PrintersState> = combine(ui, repo.printers, printSettings.mode) { ui, printers, mode -> ui.copy(printers = printers, printMode = mode) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrintersState())
 
     override fun add() {
@@ -123,6 +126,8 @@ class PrintersViewModel(
         ui.update { it.copy(editor = PrinterDraft.from(printer), editorStatus = null, found = null, tabletIp = scanner.localAddress()) }
         refreshUsb()
     }
+
+    override fun setPrintMode(mode: net.orderweb.lite.data.printer.SalePrintMode) = printSettings.setMode(mode)
 
     override fun update(draft: PrinterDraft) = ui.update { it.copy(editor = draft) }
     override fun close() = ui.update { it.copy(editor = null, editorStatus = null) }
@@ -189,8 +194,9 @@ class PrintersViewModel(
     class Factory(
         private val repo: PrinterRepository, private val service: PrintService, private val usb: UsbPrinters,
         private val scanner: NetworkScanner, private val business: BusinessRepository,
+        private val printSettings: net.orderweb.lite.data.printer.SalePrintSettings,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = PrintersViewModel(repo, service, usb, scanner, business) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = PrintersViewModel(repo, service, usb, scanner, business, printSettings) as T
     }
 }

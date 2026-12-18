@@ -21,6 +21,7 @@ import net.orderweb.lite.data.order.Order
 import net.orderweb.lite.data.order.OrderRepository
 import net.orderweb.lite.data.order.OrderType
 import net.orderweb.lite.data.order.PaymentMethod
+import net.orderweb.lite.data.printer.SalePrintMode
 
 /** Choosing options for an item before it goes in the basket (or changing a line already there). */
 data class OptionPicker(val item: MenuItem, val chosen: Map<Long, Set<Long>>, val lineId: Long? = null) {
@@ -54,10 +55,20 @@ sealed interface SaleDialog {
     data object Held : SaleDialog
     data object ClearConfirm : SaleDialog
     /** Taking money. [tendered] is what the customer handed over, as typed. */
-    data class Payment(val method: PaymentMethod, val tendered: String = "", val busy: Boolean = false, val error: String? = null) : SaleDialog
-    /** Paid and saved. */
-    data class Done(val order: Order, val printed: Boolean = false, val message: String? = null) : SaleDialog
+    data class Payment(
+        val method: PaymentMethod,
+        val tendered: String = "",
+        val busy: Boolean = false,
+        val error: String? = null,
+        /** Print-before-payment: the order ticket is printing, has printed, or failed with [ticketError]. */
+        val ticket: TicketStatus = TicketStatus.None,
+        val ticketError: String? = null,
+    ) : SaleDialog
+    /** Paid and saved. [mode] decides whether staff are asked about a receipt. */
+    data class Done(val order: Order, val mode: SalePrintMode, val printing: Boolean = false, val message: String? = null) : SaleDialog
 }
+
+enum class TicketStatus { None, Printing, Printed, Failed }
 
 data class SaleState(
     val orderNumber: Int? = null,
@@ -70,6 +81,8 @@ data class SaleState(
     val picker: OptionPicker? = null,
     val dialog: SaleDialog? = null,
     val held: List<HeldOrder> = emptyList(),
+    /** The sale is finished: the screen goes back to the dashboard. */
+    val finished: Boolean = false,
 ) {
     val visibleItems: List<MenuItem>
         get() {
@@ -107,8 +120,12 @@ interface SaleActions {
     fun pay(method: PaymentMethod)
     fun setTendered(input: String)
     fun confirmPayment()
-    fun printReceipt()
-    fun newOrder()
+    /** Print-before-payment: try the order ticket again. */
+    fun reprintTicket()
+    /** After payment: [print] a receipt (or not), then back to the dashboard. */
+    fun finish(print: Boolean)
+    /** Called once the screen has left for the dashboard. */
+    fun consumeFinished()
     fun closeDialog()
 }
 
@@ -117,6 +134,8 @@ interface SaleDevices {
     /** Opens the cash drawer if one is set up; returns an error message or null. */
     suspend fun openDrawer(): String?
     suspend fun printReceipt(order: Order): String?
+    /** The order before payment, marked NOT PAID YET. */
+    suspend fun printTicket(order: Order): String?
 }
 
 class SaleViewModel(
@@ -126,6 +145,7 @@ class SaleViewModel(
     private val orders: OrderRepository,
     private val heldOrders: HeldOrders,
     private val devices: SaleDevices,
+    private val printMode: () -> SalePrintMode = { SalePrintMode.AskAfterPayment },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel(), SaleActions {
     private val local = MutableStateFlow(SaleState(cart = Cart(type)))
@@ -229,8 +249,40 @@ class SaleViewModel(
     }
 
     override fun pay(method: PaymentMethod) {
-        if (local.value.cart.isEmpty) return
-        local.update { it.copy(dialog = SaleDialog.Payment(method)) }
+        val cart = local.value.cart
+        if (cart.isEmpty) return
+        val printFirst = printMode() == SalePrintMode.BeforePayment
+        val ticket = when { !printFirst -> TicketStatus.None; cart.ticketUpToDate -> TicketStatus.Printed; else -> TicketStatus.Printing }
+        local.update { it.copy(dialog = SaleDialog.Payment(method, ticket = ticket)) }
+        if (ticket == TicketStatus.Printing) printTicketNow()
+    }
+
+    override fun reprintTicket() {
+        val d = local.value.dialog as? SaleDialog.Payment ?: return
+        if (d.ticket == TicketStatus.Printing) return
+        local.update { it.copy(dialog = d.copy(ticket = TicketStatus.Printing, ticketError = null)) }
+        printTicketNow()
+    }
+
+    /** Prints the order as it stands. A failed print never blocks payment: staff can retry or carry on. */
+    private fun printTicketNow() {
+        val s = local.value
+        val cart = s.cart
+        val ticket = Order(
+            number = s.orderNumber ?: 0, type = cart.type, createdAtMillis = clock(), staffName = staffName, reference = cart.reference,
+            payment = PaymentMethod.Cash, lines = cart.lines.map { it.toOrderLine() }, discountPence = cart.discountPence, note = cart.note,
+        )
+        viewModelScope.launch {
+            val error = devices.printTicket(ticket)
+            local.update { st ->
+                val d = st.dialog as? SaleDialog.Payment
+                val newCart = if (error == null) st.cart.copy(printedLines = cart.lines) else st.cart
+                st.copy(
+                    cart = newCart,
+                    dialog = d?.copy(ticket = if (error == null) TicketStatus.Printed else TicketStatus.Failed, ticketError = error) ?: st.dialog,
+                )
+            }
+        }
     }
 
     override fun setTendered(input: String) = local.update { s ->
@@ -260,25 +312,35 @@ class SaleViewModel(
             val saved = order.copy(number = number)
             val drawerError = if (d.method == PaymentMethod.Cash) devices.openDrawer() else null
             local.update {
-                it.copy(cart = Cart(cart.type), dialog = SaleDialog.Done(saved, message = drawerError?.let { e -> "Cash drawer: $e" }))
+                it.copy(cart = Cart(cart.type), dialog = SaleDialog.Done(saved, printMode(), message = drawerError?.let { e -> "Cash drawer: $e" }))
             }
             refreshNumber()
         }
     }
 
-    override fun printReceipt() {
+    override fun finish(print: Boolean) {
         val d = local.value.dialog as? SaleDialog.Done ?: return
+        if (d.printing) return
+        if (!print) { local.update { it.copy(finished = true) }; return }
+        local.update { it.copy(dialog = d.copy(printing = true, message = null)) }
         viewModelScope.launch {
             val error = devices.printReceipt(d.order)
-            local.update { it.copy(dialog = d.copy(printed = error == null, message = error?.let { e -> "Receipt: $e" } ?: "Receipt printed")) }
+            local.update {
+                // On a printer problem stay here so staff can try again or skip.
+                if (error == null) it.copy(finished = true) else it.copy(dialog = d.copy(printing = false, message = "Receipt didn't print: $error"))
+            }
         }
     }
 
-    override fun newOrder() = local.update { it.copy(dialog = null, cart = Cart(it.cart.type)) }
+    override fun consumeFinished() = local.update { it.copy(finished = false, dialog = null, cart = Cart(it.cart.type)) }
 
     override fun closeDialog() = local.update { s ->
         // A finished sale can't be "cancelled" back into the basket.
-        if ((s.dialog as? SaleDialog.Payment)?.busy == true) s else s.copy(dialog = null)
+        when (val d = s.dialog) {
+            is SaleDialog.Payment -> if (d.busy) s else s.copy(dialog = null) // the order stays, unpaid
+            is SaleDialog.Done -> s // finish with Yes/No or Done
+            else -> s.copy(dialog = null)
+        }
     }
 
     class Factory(
@@ -288,8 +350,9 @@ class SaleViewModel(
         private val orders: OrderRepository,
         private val held: HeldOrders,
         private val devices: SaleDevices,
+        private val printMode: () -> SalePrintMode,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = SaleViewModel(type, staffName, menu, orders, held, devices) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = SaleViewModel(type, staffName, menu, orders, held, devices, printMode) as T
     }
 }

@@ -73,13 +73,14 @@ class SaleScreenshotTest {
 
     @Test fun cash() = shot("sale_5_cash", base.copy(dialog = SaleDialog.Payment(PaymentMethod.Cash, "20")))
 
-    @Test fun card() = shot("sale_6_card", base.copy(dialog = SaleDialog.Payment(PaymentMethod.Card)))
+    @Test fun card() = shot("sale_6_card_ticket_printed", base.copy(dialog = SaleDialog.Payment(PaymentMethod.Card, ticket = TicketStatus.Printed)))
 
     @Test fun done() {
         val order = Order(
             number = 1068, type = OrderType.EatIn, createdAtMillis = 0, staffName = "Tom Hughes", payment = PaymentMethod.Cash,
             lines = cart.lines.map { it.toOrderLine() }, tenderedPence = 2000,
         )
-        shot("sale_7_paid", base.copy(cart = Cart(OrderType.EatIn), dialog = SaleDialog.Done(order)))
+        shot("sale_7_paid_ask_receipt", base.copy(cart = Cart(OrderType.EatIn), dialog = SaleDialog.Done(order, net.orderweb.lite.data.printer.SalePrintMode.AskAfterPayment)))
+        shot("sale_8_paid_printed_before", base.copy(cart = Cart(OrderType.EatIn), dialog = SaleDialog.Done(order, net.orderweb.lite.data.printer.SalePrintMode.BeforePayment)))
     }
 }

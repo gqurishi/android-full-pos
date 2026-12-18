@@ -48,9 +48,10 @@ class ReceiptBuilder(private val width: Int) {
 object ReceiptFormatter {
     private val DateTime = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.UK)
 
-    fun format(order: Order, business: BusinessProfile, reprint: Boolean, zone: ZoneId = ZoneId.systemDefault(), width: Int = 42): Receipt {
+    fun format(order: Order, business: BusinessProfile, reprint: Boolean, zone: ZoneId = ZoneId.systemDefault(), width: Int = 42, unpaid: Boolean = false): Receipt {
         val b = ReceiptBuilder(width)
         if (reprint) b.center("*** REPRINT ***", bold = true)
+        if (unpaid) b.center("ORDER TICKET", bold = true, big = true)
         b.center(business.name.ifBlank { "Receipt" }.uppercase(), bold = true, big = true)
         listOf(business.addressLine1, business.addressLine2, listOf(business.city, business.postcode).filter { it.isNotBlank() }.joinToString(" "), business.phone)
             .filter { it.isNotBlank() }.forEach { b.center(it) }
@@ -71,7 +72,9 @@ object ReceiptFormatter {
         }
         b.pair("TOTAL", formatPence(order.totalPence), bold = true, big = true)
         val tendered = order.tenderedPence
-        if (order.payment == net.orderweb.lite.data.order.PaymentMethod.Cash && tendered != null) {
+        if (unpaid) {
+            b.center("*** NOT PAID YET ***", bold = true)
+        } else if (order.payment == net.orderweb.lite.data.order.PaymentMethod.Cash && tendered != null) {
             b.pair("Cash", formatPence(tendered))
             b.pair("Change", formatPence(order.changePence ?: 0), bold = true)
         } else {

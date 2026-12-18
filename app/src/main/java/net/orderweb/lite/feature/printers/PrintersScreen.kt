@@ -94,6 +94,8 @@ fun PrintersContent(state: PrintersState, actions: PrintersActions, modifier: Mo
                         Text("Add printer", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
+                PrintModeCard(state.printMode, actions)
+                Spacer(Modifier.height(14.dp))
                 if (state.printers.isEmpty()) {
                     Panel(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize().padding(40.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -148,6 +150,34 @@ private fun PrinterCard(printer: PrinterConfig, status: PrinterStatus?, busy: Bo
                 if (!printer.isDefault) {
                     OutlinedButton(onClick = { actions.setDefault(printer) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.height(48.dp)) {
                         Text("Make default", color = Ink, fontSize = 15.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Admin choice of when sales print: before payment, or ask after payment. */
+@Composable
+private fun PrintModeCard(mode: net.orderweb.lite.data.printer.SalePrintMode, actions: PrintersActions) {
+    Panel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Text("When to print a sale", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                net.orderweb.lite.data.printer.SalePrintMode.entries.forEach { m ->
+                    val on = m == mode
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) AccentSoft else Surface)
+                            .border(if (on) 2.dp else 1.dp, if (on) Accent else CardBorder, RoundedCornerShape(12.dp))
+                            .clickable { actions.setPrintMode(m) }.padding(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        RadioButton(selected = on, onClick = { actions.setPrintMode(m) }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
+                        Column(Modifier.padding(top = 10.dp)) {
+                            Text(m.title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(m.summary, color = InkMuted, fontSize = 13.sp)
+                        }
                     }
                 }
             }

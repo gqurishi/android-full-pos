@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
                             onLock = login::lock,
                             onlineOrders = openOnline,
                             isOnline = !syncOn || sync.connection == Connection.Online,
+                            onHome = navigator::reset,
                         )
                     }
                     if (unseen > 0) {
@@ -155,6 +156,12 @@ class MainActivity : ComponentActivity() {
             val profile = app.businessRepository.profile.first()
             return ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity))
                 .print("Receipt ${order.number}") { width -> ReceiptFormatter.format(order, profile, reprint = false, width = width) }
+        }
+
+        override suspend fun printTicket(order: Order): String? {
+            val profile = app.businessRepository.profile.first()
+            return ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity))
+                .print("Order ${order.number}") { width -> ReceiptFormatter.format(order, profile, reprint = false, width = width, unpaid = true) }
         }
     }
 
@@ -216,7 +223,7 @@ class MainActivity : ComponentActivity() {
             val who = login.session.collectAsStateWithLifecycle().value
             val vm: SaleViewModel = viewModel(
                 key = "sale-${type.name}-${who?.id}",
-                factory = SaleViewModel.Factory(type, who?.name ?: "", app.menuRepository, app.orderRepository, app.heldOrders, saleDevices()),
+                factory = SaleViewModel.Factory(type, who?.name ?: "", app.menuRepository, app.orderRepository, app.heldOrders, saleDevices()) { app.salePrintSettings.mode.value },
             )
             val s by vm.state.collectAsStateWithLifecycle()
             BackHandler(enabled = s.picker != null || s.dialog != null) { if (s.picker != null) vm.closePicker() else vm.closeDialog() }
@@ -224,7 +231,7 @@ class MainActivity : ComponentActivity() {
         },
         printers = {
             val vm: PrintersViewModel = viewModel(
-                factory = PrintersViewModel.Factory(app.printerRepository, app.printService, app.usbPrinters, app.networkScanner, app.businessRepository),
+                factory = PrintersViewModel.Factory(app.printerRepository, app.printService, app.usbPrinters, app.networkScanner, app.businessRepository, app.salePrintSettings),
             )
             val s by vm.state.collectAsStateWithLifecycle()
             BackHandler(enabled = s.editor != null) { vm.close() }

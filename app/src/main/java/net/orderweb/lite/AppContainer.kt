@@ -42,6 +42,7 @@ class OrderWebLiteApp : Application() {
     val usbPrinters by lazy { UsbPrinters(this) }
     val networkScanner by lazy { NetworkScanner(this) }
     val printService by lazy { PrintService(printerRepository, usbPrinters) }
+    val salePrintSettings by lazy { net.orderweb.lite.data.printer.PrefsSalePrintSettings(this) }
     val heldOrders = net.orderweb.lite.feature.sale.HeldOrders()
     val cloudSettings by lazy { PrefsCloudSettingsStore(this) }
     val orderWebApi by lazy { OrderWebApi() }

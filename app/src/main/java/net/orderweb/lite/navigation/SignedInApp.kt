@@ -42,6 +42,7 @@ fun SignedInApp(
     onLock: () -> Unit,
     onlineOrders: Int = 0,
     isOnline: Boolean = true,
+    onHome: () -> Unit = onBack,
 ) {
     val page = @Composable { title: String, content: @Composable () -> Unit ->
         SubPage(title, business, staff, now, onBack, onLock, content)
@@ -68,7 +69,7 @@ fun SignedInApp(
         }
         Destination.NewSale -> page("New sale") { StartOrder(onStart = { onOpen(Destination.Order(it)) }) }
         is Destination.Order -> screens.sale(destination.type) { state, actions ->
-            SaleScreen(state, actions, business, staff, now, isOnline, onBack, onLock)
+            SaleScreen(state, actions, business, staff, now, isOnline, onBack, onLock, onHome)
         }
         // Basic and admin users can both look up and reprint orders.
         Destination.OrderHistory -> page("Order history") { screens.orderHistory() }

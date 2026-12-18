@@ -103,6 +103,7 @@ class SaleViewModelTest {
             object : SaleDevices {
                 override suspend fun openDrawer(): String? { drawerOpened++; return null }
                 override suspend fun printReceipt(order: Order): String? = null
+                override suspend fun printTicket(order: Order): String? = null
             },
         )
         vm.tapItem(latte) // has options: opens the picker
@@ -141,10 +142,59 @@ class SaleViewModelTest {
         val vm = SaleViewModel(OrderType.EatIn, "Tom", MenuRepository(db), OrderRepository(db), held, object : SaleDevices {
             override suspend fun openDrawer(): String? = null
             override suspend fun printReceipt(order: Order): String? = null
+            override suspend fun printTicket(order: Order): String? = null
         })
         vm.tapItem(sandwich); vm.hold()
         assertEquals(1, held.orders.value.size)
         vm.resume(held.orders.value.single().id)
         assertTrue(held.orders.value.isEmpty())
+    }
+
+    private class Recorder(var failTicket: Boolean = false) : SaleDevices {
+        val tickets = mutableListOf<Order>()
+        val receipts = mutableListOf<Order>()
+        override suspend fun openDrawer(): String? = null
+        override suspend fun printReceipt(order: Order): String? { receipts += order; return null }
+        override suspend fun printTicket(order: Order): String? { tickets += order; return if (failTicket) "Out of paper" else null }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun SaleViewModel.now() = (javaClass.getDeclaredField("local").apply { isAccessible = true }.get(this) as kotlinx.coroutines.flow.MutableStateFlow<SaleState>).value
+
+    @Test fun `print before payment prints once, keeps the order if payment is cancelled`() {
+        val devices = Recorder(failTicket = true)
+        val vm = SaleViewModel(OrderType.Takeaway, "Tom", MenuRepository(db), OrderRepository(db), HeldOrders(), devices, { net.orderweb.lite.data.printer.SalePrintMode.BeforePayment })
+        vm.tapItem(sandwich)
+        vm.pay(PaymentMethod.Card)
+        waitUntil { (vm.now().dialog as SaleDialog.Payment).ticket == TicketStatus.Failed }
+        devices.failTicket = false
+        vm.reprintTicket()
+        waitUntil { (vm.now().dialog as SaleDialog.Payment).ticket == TicketStatus.Printed }
+        vm.closeDialog() // payment cancelled
+        assertEquals(1, vm.now().cart.itemCount)
+        vm.pay(PaymentMethod.Card) // same order: no second ticket
+        assertEquals(TicketStatus.Printed, (vm.now().dialog as SaleDialog.Payment).ticket)
+        assertEquals(2, devices.tickets.size)
+        vm.confirmPayment()
+        waitUntil { vm.now().dialog is SaleDialog.Done }
+        vm.finish(false)
+        assertTrue(vm.now().finished)
+        assertTrue(devices.receipts.isEmpty())
+    }
+
+    @Test fun `ask after payment prints a receipt only on yes`() {
+        val devices = Recorder()
+        val vm = SaleViewModel(OrderType.EatIn, "Tom", MenuRepository(db), OrderRepository(db), HeldOrders(), devices)
+        vm.tapItem(sandwich)
+        vm.pay(PaymentMethod.Card)
+        assertEquals(TicketStatus.None, (vm.now().dialog as SaleDialog.Payment).ticket)
+        vm.confirmPayment()
+        waitUntil { vm.now().dialog is SaleDialog.Done }
+        vm.finish(true)
+        waitUntil { vm.now().finished }
+        assertEquals(1, devices.receipts.size)
+        assertTrue(devices.tickets.isEmpty())
+        vm.consumeFinished()
+        assertNull(vm.now().dialog)
     }
 }

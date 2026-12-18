@@ -68,6 +68,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import net.orderweb.lite.data.printer.SalePrintMode
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,7 +122,12 @@ fun SaleScreen(
     isOnline: Boolean?,
     onBack: () -> Unit,
     onLock: () -> Unit,
+    /** Back to the dashboard once a sale is finished. */
+    onHome: () -> Unit = onBack,
 ) {
+    LaunchedEffect(state.finished) {
+        if (state.finished) { actions.consumeFinished(); onHome() }
+    }
     Box(Modifier.fillMaxSize().background(PageBackground)) {
         Column(Modifier.fillMaxSize()) {
             SaleTopBar(business, staff, now, isOnline, onBack, onLock)
@@ -615,6 +623,7 @@ private fun PaymentDialog(d: SaleDialog.Payment, cart: Cart, actions: SaleAction
                 Text(formatPence(total), color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Bold)
             }
             Text("When the terminal says approved, tap Approved to finish the sale.", color = InkMuted, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
+            TicketLine(d, actions)
             DialogFooter(confirm = if (d.busy) "Saving…" else "Approved", enabled = !d.busy, colour = OrderWebBlue, onCancel = actions::closeDialog, onConfirm = actions::confirmPayment)
         } else {
             val tendered = if (d.tendered.isBlank()) null else parsePence(d.tendered)
@@ -643,8 +652,30 @@ private fun PaymentDialog(d: SaleDialog.Payment, cart: Cart, actions: SaleAction
                 }
                 CashKeypad(d.tendered) { actions.setTendered(it) }
             }
+            TicketLine(d, actions)
             DialogFooter(confirm = if (d.busy) "Saving…" else "Take cash", enabled = !d.busy, colour = CashGreen, onCancel = actions::closeDialog, onConfirm = actions::confirmPayment)
         }
+    }
+}
+
+/** Print-before-payment: shows whether the order ticket printed, with a retry if it didn't. */
+@Composable
+private fun TicketLine(d: SaleDialog.Payment, actions: SaleActions) {
+    val (text, colour) = when (d.ticket) {
+        TicketStatus.None -> return
+        TicketStatus.Printing -> "Printing the order…" to InkMuted
+        TicketStatus.Printed -> "Order printed" to SuccessGreen
+        TicketStatus.Failed -> "Order didn't print: ${d.ticketError ?: "printer error"}" to ErrorRed
+    }
+    Row(
+        Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colour.copy(alpha = 0.08f)).padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Print, null, tint = colour, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))
+        Text(text, color = if (d.ticket == TicketStatus.Failed) ErrorRed else Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        if (d.ticket == TicketStatus.Failed || d.ticket == TicketStatus.Printed) {
+            TextButton(onClick = actions::reprintTicket) { Text(if (d.ticket == TicketStatus.Failed) "Try again" else "Print again", color = Accent, fontWeight = FontWeight.SemiBold) }
+        } else Spacer(Modifier.height(48.dp))
     }
 }
 
@@ -677,7 +708,8 @@ private fun CashKeypad(value: String, onChange: (String) -> Unit) {
 @Composable
 private fun DoneDialog(d: SaleDialog.Done, actions: SaleActions) {
     val o = d.order
-    DialogCard(520, actions::newOrder) {
+    val ask = d.mode == SalePrintMode.AskAfterPayment
+    DialogCard(520, {}) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.CheckCircle, null, tint = SuccessGreen, modifier = Modifier.size(64.dp))
             Spacer(Modifier.height(8.dp))
@@ -691,8 +723,23 @@ private fun DoneDialog(d: SaleDialog.Done, actions: SaleActions) {
                     Text("from ${formatPence(o.tenderedPence ?: 0)}", color = InkMuted, fontSize = 14.sp)
                 }
             }
-            d.message?.let { Text(it, color = if (it == "Receipt printed") SuccessGreen else ErrorRed, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
+            d.message?.let { Text(it, color = ErrorRed, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp)) }
+            if (ask) {
+                Spacer(Modifier.height(18.dp))
+                Text("Print receipt?", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
-        DialogFooter(cancel = if (d.printed) "Print again" else "Print receipt", confirm = "New order", onCancel = actions::printReceipt, onConfirm = actions::newOrder)
+        if (ask) {
+            DialogFooter(
+                cancel = "No", confirm = if (d.printing) "Printing…" else if (d.message != null) "Try again" else "Yes, print",
+                enabled = !d.printing, onCancel = { actions.finish(false) }, onConfirm = { actions.finish(true) },
+            )
+        } else {
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = { actions.finish(false) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = OrderWebBlue),
+            ) { Text("Done", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+        }
     }
 }

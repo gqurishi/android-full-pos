@@ -47,7 +47,11 @@ data class Cart(
     /** Table number (eat-in) or customer name (takeaway). */
     val reference: String = "",
     private val nextId: Long = 1,
+    /** The lines as they were when the order ticket printed (print-before-payment mode). */
+    val printedLines: List<CartLine>? = null,
 ) {
+    /** True when the ticket already printed for exactly these lines. */
+    val ticketUpToDate: Boolean get() = printedLines == lines
     val subtotalPence: Long get() = lines.sumOf { it.totalPence }
     val discountPence: Long get() = discount?.pence(subtotalPence) ?: 0
     val totalPence: Long get() = subtotalPence - discountPence
