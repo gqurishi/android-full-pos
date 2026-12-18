@@ -112,6 +112,6 @@ class DatabaseTest {
         assertTrue(staff.staff.first().first { it.staff.id == tom.id }.clockedIn)
 
         staff.save(StaffEdit(id = tom.id, name = tom.name, role = StaffRole.Basic, pin = "", active = false))
-        assertNull(staff.findByPin("1111"))
+        assertNull(staff.findByPin("2222"))
     }
 }
