@@ -19,8 +19,9 @@ object OnlineTicketFormatter {
 
     fun money(v: BigDecimal) = (if (v.signum() < 0) "-£" else "£") + v.abs().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
 
-    fun format(order: OnlineOrder, business: BusinessProfile, kind: TicketKind, width: Int, zone: ZoneId = London): Receipt {
+    fun format(order: OnlineOrder, business: BusinessProfile, kind: TicketKind, width: Int, zone: ZoneId = London, reprint: Boolean = false): Receipt {
         val b = ReceiptBuilder(width)
+        if (reprint) b.center("*** REPRINT ***", bold = true)
         when (kind) {
             TicketKind.Changed -> { b.center("*** CHANGED ORDER ***", bold = true, big = true); b.center("Replaces the earlier ticket", bold = true) }
             TicketKind.Cancelled -> { b.center("*** CANCELLED ***", bold = true, big = true); b.center("DO NOT MAKE THIS ORDER", bold = true) }

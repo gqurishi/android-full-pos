@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
             )
         },
         orderHistory = {
-            val vm: OrderHistoryViewModel = viewModel(factory = OrderHistoryViewModel.Factory(app.orderRepository, app.businessRepository))
+            val vm: OrderHistoryViewModel = viewModel(factory = OrderHistoryViewModel.Factory(app.orderRepository, app.businessRepository, app.database.cloudDao().observeOrders()))
             val s by vm.state.collectAsStateWithLifecycle()
             val actions = remember(vm) { vm.actions(ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity))) }
             OrderHistoryContent(s, actions)

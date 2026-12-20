@@ -148,6 +148,24 @@ class OrderHistoryScreenshotTest {
         shot("orders_2_search", net.orderweb.lite.feature.orders.OrderHistoryState(period = net.orderweb.lite.feature.orders.Period.All, query = "${hit[0].number}", orders = hit, selectedId = hit[0].id,
             message = "Reprint of order #${hit[0].number} sent"))
     }
+
+    @Test fun withOnline() {
+        fun online(id: String, number: String, name: String, h: Int, m: Int, paid: Boolean) = net.orderweb.lite.feature.orders.HistoryItem.Online(
+            net.orderweb.lite.feature.online.OnlineOrderRow(
+                net.orderweb.lite.data.cloud.OnlineOrder.parse(net.orderweb.lite.cloud.sampleOrder(id, number, if (paid) "paid" else "pending").put("customer_name", name)),
+                net.orderweb.lite.cloud.PrintState.Printed, null, false, false, if (paid) "paid" else "pending", null,
+            ),
+            today.atTime(h, m).atZone(zone).toInstant().toEpochMilli(),
+        )
+        val web = listOf(online("w1", "W-2207", "Priya Patel", 12, 41, true), online("w2", "W-2206", "John Smith", 10, 5, false))
+        shot("orders_3_with_online", net.orderweb.lite.feature.orders.OrderHistoryState(orders = todays, online = web, selectedOnlineId = "w1"), Staff(1, "Admin", StaffRole.Admin))
+    }
+
+    @Test fun pickedDay() = shot(
+        "orders_4_picked_day",
+        net.orderweb.lite.feature.orders.OrderHistoryState(day = today.minusDays(1), orders = orders.filter { java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(zone).toLocalDate() == today.minusDays(1) }.also { }, selectedId = null),
+        Staff(1, "Admin", StaffRole.Admin),
+    )
 }
 
 @RunWith(RobolectricTestRunner::class)

@@ -3,6 +3,9 @@ package net.orderweb.lite.feature.orders
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.runTest
 import net.orderweb.lite.data.business.BusinessProfile
 import net.orderweb.lite.data.db.AppDatabase
@@ -80,5 +83,50 @@ class OrdersTest {
         val orders = SampleOrders.generate(today, zone)
         assertEquals(50, orders.size)
         assertTrue(orders.all { it.lines.isNotEmpty() })
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun `history shows till and online orders, filters and picks a day`() {
+        kotlinx.coroutines.Dispatchers.setMain(kotlinx.coroutines.test.UnconfinedTestDispatcher())
+        try {
+            val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).allowMainThreadQueries().build()
+            val repo = OrderRepository(db)
+            val now = java.time.LocalDate.now(zone)
+            kotlinx.coroutines.runBlocking { repo.save(order(now.atTime(9, 0).atZone(zone).toInstant().toEpochMilli())); repo.save(order(now.minusDays(3).atTime(9, 0).atZone(zone).toInstant().toEpochMilli())) }
+            val onlineAt = now.atTime(10, 0).atZone(zone).toInstant().toEpochMilli()
+            val web = net.orderweb.lite.data.db.OnlineOrderEntity(
+                id = "w1", orderNumber = "W-1", json = net.orderweb.lite.cloud.sampleOrder("w1", "W-1", "paid").toString(), printState = "Printed",
+                printAt = null, scheduledFor = null, paymentStatus = "paid", createdAt = onlineAt, receivedAt = onlineAt,
+            )
+            val vm = OrderHistoryViewModel(repo, net.orderweb.lite.data.business.BusinessRepository(ApplicationProvider.getApplicationContext(), db), kotlinx.coroutines.flow.flowOf(listOf(web)), zone)
+            val printed = mutableListOf<String>()
+            val actions = vm.actions(object : net.orderweb.lite.print.ReceiptPrinter {
+                override suspend fun print(jobName: String, build: (width: Int) -> net.orderweb.lite.print.Receipt): String? { printed += build(42).lines.joinToString("\n"); return null }
+            })
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)
+            val job = scope.launch { vm.state.collect { } }
+            fun state(check: (OrderHistoryState) -> Boolean): OrderHistoryState {
+                val end = System.currentTimeMillis() + 5_000
+                while (!check(vm.state.value)) { check(System.currentTimeMillis() < end) { "timed out: ${vm.state.value}" }; Thread.sleep(20) }
+                return vm.state.value
+            }
+            val today = state { it.items.size == 2 }
+            assertEquals("newest first: the online order", "ow1", today.items.first().key)
+            assertEquals("w1", today.selectedOnlineId)
+            actions.reprintOnline(today.selectedOnline!!)
+            state { !it.printing && it.message != null }
+            assertTrue(printed.single().contains("*** REPRINT ***") && printed.single().contains("#W-1"))
+
+            actions.setFilter(HistoryFilter.Online)
+            state { it.items.size == 1 && it.orders.isEmpty() }
+            actions.setFilter(HistoryFilter.All)
+            actions.setDay(now.minusDays(3))
+            val day = state { it.day != null && it.items.size == 1 }
+            assertTrue(day.online.isEmpty())
+            job.cancel()
+            db.close()
+        } finally {
+            kotlinx.coroutines.Dispatchers.resetMain()
+        }
     }
 }
