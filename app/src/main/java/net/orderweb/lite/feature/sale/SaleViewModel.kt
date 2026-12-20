@@ -131,8 +131,8 @@ interface SaleActions {
 
 /** Till hardware used when a sale is paid. Fakes in tests. */
 interface SaleDevices {
-    /** Opens the cash drawer if one is set up; returns an error message or null. */
-    suspend fun openDrawer(): String?
+    /** Opens (and logs) the cash drawer for a paid cash [order], if a drawer is set up; returns an error message or null. */
+    suspend fun openDrawer(order: Order): String?
     suspend fun printReceipt(order: Order): String?
     /** The order before payment, marked NOT PAID YET. */
     suspend fun printTicket(order: Order): String?
@@ -310,7 +310,7 @@ class SaleViewModel(
             )
             val number = orders.save(order)
             val saved = order.copy(number = number)
-            val drawerError = if (d.method == PaymentMethod.Cash) devices.openDrawer() else null
+            val drawerError = if (d.method == PaymentMethod.Cash) devices.openDrawer(saved) else null
             local.update {
                 it.copy(cart = Cart(cart.type), dialog = SaleDialog.Done(saved, printMode(), message = drawerError?.let { e -> "Cash drawer: $e" }))
             }

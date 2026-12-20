@@ -42,6 +42,12 @@ class OrderWebLiteApp : Application() {
     val usbPrinters by lazy { UsbPrinters(this) }
     val networkScanner by lazy { NetworkScanner(this) }
     val printService by lazy { PrintService(printerRepository, usbPrinters) }
+    val cashDrawer by lazy {
+        net.orderweb.lite.data.drawer.CashDrawer(database, object : net.orderweb.lite.data.drawer.DrawerHardware {
+            override suspend fun drawerPrinter() = printService.defaultPrinter()
+            override suspend fun kick(printer: net.orderweb.lite.data.printer.PrinterConfig) = printService.openDrawer(printer)
+        })
+    }
     val salePrintSettings by lazy { net.orderweb.lite.data.printer.PrefsSalePrintSettings(this) }
     val heldOrders = net.orderweb.lite.feature.sale.HeldOrders()
     val cloudSettings by lazy { PrefsCloudSettingsStore(this) }

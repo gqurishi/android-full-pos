@@ -101,7 +101,7 @@ class SaleViewModelTest {
         val vm = SaleViewModel(
             OrderType.Takeaway, "Tom Hughes", MenuRepository(db), orders, HeldOrders(),
             object : SaleDevices {
-                override suspend fun openDrawer(): String? { drawerOpened++; return null }
+                override suspend fun openDrawer(order: Order): String? { drawerOpened++; return null }
                 override suspend fun printReceipt(order: Order): String? = null
                 override suspend fun printTicket(order: Order): String? = null
             },
@@ -140,7 +140,7 @@ class SaleViewModelTest {
     @Test fun `held order comes back`() {
         val held = HeldOrders()
         val vm = SaleViewModel(OrderType.EatIn, "Tom", MenuRepository(db), OrderRepository(db), held, object : SaleDevices {
-            override suspend fun openDrawer(): String? = null
+            override suspend fun openDrawer(order: Order): String? = null
             override suspend fun printReceipt(order: Order): String? = null
             override suspend fun printTicket(order: Order): String? = null
         })
@@ -153,7 +153,7 @@ class SaleViewModelTest {
     private class Recorder(var failTicket: Boolean = false) : SaleDevices {
         val tickets = mutableListOf<Order>()
         val receipts = mutableListOf<Order>()
-        override suspend fun openDrawer(): String? = null
+        override suspend fun openDrawer(order: Order): String? = null
         override suspend fun printReceipt(order: Order): String? { receipts += order; return null }
         override suspend fun printTicket(order: Order): String? { tickets += order; return if (failTicket) "Out of paper" else null }
     }

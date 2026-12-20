@@ -147,10 +147,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saleDevices() = object : SaleDevices {
-        override suspend fun openDrawer(): String? {
-            val printer = app.printService.defaultPrinter()?.takeIf { it.openDrawerOnCash } ?: return null
-            return app.printService.openDrawer(printer)
-        }
+        override suspend fun openDrawer(order: Order): String? = app.cashDrawer.openForCashSale(order.staffName, order.number)
 
         override suspend fun printReceipt(order: Order): String? {
             val profile = app.businessRepository.profile.first()
@@ -228,6 +225,15 @@ class MainActivity : ComponentActivity() {
             val s by vm.state.collectAsStateWithLifecycle()
             BackHandler(enabled = s.picker != null || s.dialog != null) { if (s.picker != null) vm.closePicker() else vm.closeDialog() }
             frame(s, vm)
+        },
+        cashDrawer = {
+            val who = login.session.collectAsStateWithLifecycle().value
+            val vm: net.orderweb.lite.feature.drawer.CashDrawerViewModel = viewModel(
+                key = "drawer-${who?.id}",
+                factory = net.orderweb.lite.feature.drawer.CashDrawerViewModel.Factory(app.cashDrawer, app.orderRepository, who?.name ?: ""),
+            )
+            val s by vm.state.collectAsStateWithLifecycle()
+            net.orderweb.lite.feature.drawer.CashDrawerContent(s, vm)
         },
         printers = {
             val vm: PrintersViewModel = viewModel(
