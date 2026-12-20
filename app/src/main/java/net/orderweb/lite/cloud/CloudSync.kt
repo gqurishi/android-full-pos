@@ -1,5 +1,6 @@
 package net.orderweb.lite.cloud
 
+import net.orderweb.lite.data.report.CloudState
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -331,13 +332,20 @@ class CloudSync(
         val dao = db.cloudDao()
         while (scope.isActive) {
             for (item in dao.dueOutbox(clock())) {
+                val isReport = item.path == ApiPaths.DAILY_REPORT
                 when (val r = api.post(creds, item.path, item.body, item.idempotencyKey)) {
-                    is ApiResult.Ok -> dao.deleteOutbox(item.id)
+                    is ApiResult.Ok -> { dao.deleteOutbox(item.id); if (isReport) reportState(item, CloudState.Sent, null) }
                     is ApiResult.Failed -> when {
+                        // The daily report needs the restaurant key. A device key being refused here must not stop online orders.
+                        isReport && (r.keyRejected || !r.retryable) -> {
+                            dao.deleteOutbox(item.id)
+                            reportState(item, CloudState.Failed, if (r.keyRejected) "OrderWeb refused the key. Reports need the restaurant key." else "HTTP ${r.code}: ${r.message}".take(200))
+                        }
                         r.keyRejected -> { stopOnBadKey(); return }
                         r.retryable -> {
                             val wait = r.retryAfterSeconds?.times(1000) ?: timing.outboxWaits[item.attempts.coerceAtMost(timing.outboxWaits.lastIndex)]
                             dao.updateOutbox(item.copy(attempts = item.attempts + 1, nextTryAt = clock() + wait, lastError = "${r.code} ${r.message}".take(200)))
+                            if (isReport) reportState(item, CloudState.Waiting, "${r.code} ${r.message}".take(200))
                             if (r.code == 0) break // offline: the rest would fail too
                         }
                         else -> {
@@ -353,6 +361,14 @@ class CloudSync(
             if (sleep > 0) withTimeoutOrNull(sleep) { outboxWake.receive() }
         }
     }
+
+    private suspend fun reportState(item: net.orderweb.lite.data.db.OutboxEntity, state: CloudState, error: String?) {
+        val number = item.orderId?.removePrefix(net.orderweb.lite.data.report.ReportRepository.Z_PREFIX)?.toIntOrNull() ?: return
+        db.reportDao().setCloud(number, state.name, error)
+    }
+
+    /** Wakes the outbox so a newly queued request goes now. */
+    fun wakeOutbox() { outboxWake.trySend(Unit) }
 
     // ---- Printing ----
 

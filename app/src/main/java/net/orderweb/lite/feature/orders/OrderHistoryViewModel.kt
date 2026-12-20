@@ -58,6 +58,9 @@ data class OrderHistoryState(
     val selectedOnlineId: String? = null,
     val message: String? = null,
     val printing: Boolean = false,
+    /** Admins can refund and void till orders. */
+    val canRefund: Boolean = false,
+    val statusChange: StatusChange? = null,
 ) {
     /** Everything shown, newest first. */
     val items: List<HistoryItem> get() = (orders.map { HistoryItem.Till(it) } + online).sortedByDescending { it.atMillis }
@@ -69,6 +72,9 @@ data class OrderHistoryState(
             online.filterNot { it.row.cancelled }.sumOf { it.row.order.total.movePointRight(2).toLong() }
     val periodLabel get() = day?.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM yyyy", java.util.Locale.UK)) ?: period.label
 }
+
+/** The refund or void being confirmed. */
+data class StatusChange(val order: Order, val status: net.orderweb.lite.data.order.OrderStatus, val reason: String = "", val busy: Boolean = false, val error: String? = null)
 
 /** Online orders matching an order-number, customer name or phone search. */
 fun List<HistoryItem.Online>.searched(query: String): List<HistoryItem.Online> {
@@ -107,6 +113,19 @@ interface OrderHistoryActions {
     fun select(order: Order)
     fun reprint(order: Order)
     fun dismissMessage()
+    /** Starts a refund or void of a completed till order. */
+    fun askStatus(order: Order, status: net.orderweb.lite.data.order.OrderStatus) {}
+    fun editStatusReason(reason: String) {}
+    fun confirmStatus() {}
+    fun cancelStatus() {}
+}
+
+/** What refunds and voids need from the rest of the app. */
+interface RefundHooks {
+    /** True if the business day of [millis] has been closed with a Z report. */
+    suspend fun isDayClosed(millis: Long): Boolean = false
+    /** Opens the drawer to hand back cash. */
+    suspend fun cashRefund(order: Order) {}
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,8 +134,12 @@ class OrderHistoryViewModel(
     private val business: BusinessRepository,
     private val onlineOrders: Flow<List<OnlineOrderEntity>> = flowOf(emptyList()),
     private val zone: ZoneId = ZoneId.systemDefault(),
+    private val staffName: String = "",
+    canRefund: Boolean = false,
+    private val hooks: RefundHooks = object : RefundHooks {},
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
-    private val ui = MutableStateFlow(OrderHistoryState())
+    private val ui = MutableStateFlow(OrderHistoryState(canRefund = canRefund))
 
     private fun OrderHistoryState.range(): Pair<Long, Long> =
         day?.let { d -> d.atStartOfDay(zone).toInstant().toEpochMilli() to d.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() }
@@ -169,6 +192,33 @@ class OrderHistoryViewModel(
         override fun search(query: String) = ui.update { it.copy(query = query) }
         override fun select(order: Order) = ui.update { it.copy(selectedId = order.id, selectedOnlineId = null) }
         override fun dismissMessage() = ui.update { it.copy(message = null) }
+        override fun askStatus(order: Order, status: net.orderweb.lite.data.order.OrderStatus) {
+            if (!ui.value.canRefund || order.status != net.orderweb.lite.data.order.OrderStatus.Completed) return
+            ui.update { it.copy(statusChange = StatusChange(order, status)) }
+        }
+        override fun editStatusReason(reason: String) = ui.update { s -> s.copy(statusChange = s.statusChange?.copy(reason = reason.take(120), error = null)) }
+        override fun cancelStatus() = ui.update { it.copy(statusChange = null) }
+        override fun confirmStatus() {
+            val c = ui.value.statusChange ?: return
+            if (c.busy) return
+            if (c.reason.isBlank()) { ui.update { it.copy(statusChange = c.copy(error = "Add a reason")) }; return }
+            ui.update { it.copy(statusChange = c.copy(busy = true)) }
+            viewModelScope.launch {
+                val isVoid = c.status == net.orderweb.lite.data.order.OrderStatus.Void
+                if (isVoid && hooks.isDayClosed(c.order.createdAtMillis)) {
+                    ui.update { it.copy(statusChange = c.copy(busy = false, error = "That day is closed. Use Refund instead.")) }
+                    return@launch
+                }
+                val done = orders.setStatus(c.order.id, c.status, staffName, c.reason, clock())
+                if (done && !isVoid && c.order.payment == net.orderweb.lite.data.order.PaymentMethod.Cash) hooks.cashRefund(c.order)
+                val msg = when {
+                    !done -> "Order #${c.order.number} was already changed"
+                    isVoid -> "Order #${c.order.number} voided"
+                    else -> "Order #${c.order.number} refunded: give back ${net.orderweb.lite.data.menu.formatPence(c.order.totalPence)} by ${c.order.payment.label.lowercase()}"
+                }
+                ui.update { it.copy(statusChange = null, message = msg) }
+            }
+        }
         override fun reprint(order: Order) {
             if (ui.value.printing) return
             ui.update { it.copy(printing = true) }
@@ -187,8 +237,12 @@ class OrderHistoryViewModel(
         private val orders: OrderRepository,
         private val business: BusinessRepository,
         private val onlineOrders: Flow<List<OnlineOrderEntity>>,
+        private val staffName: String = "",
+        private val canRefund: Boolean = false,
+        private val hooks: RefundHooks = object : RefundHooks {},
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = OrderHistoryViewModel(orders, business, onlineOrders) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            OrderHistoryViewModel(orders, business, onlineOrders, ZoneId.systemDefault(), staffName, canRefund, hooks) as T
     }
 }

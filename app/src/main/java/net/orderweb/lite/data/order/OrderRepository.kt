@@ -26,6 +26,16 @@ class OrderRepository(private val db: AppDatabase) {
         number
     }
 
+    /** Sold, refunded or voided in the range: what a report needs. */
+    fun activityBetween(fromMillis: Long, toMillis: Long): Flow<List<Order>> =
+        dao.observeActivityBetween(fromMillis, toMillis).map { rows -> rows.map { it.toModel() } }
+
+    /** Refunds or voids a completed order. Returns false if it was already refunded or voided. */
+    suspend fun setStatus(orderId: Long, status: OrderStatus, by: String, reason: String, atMillis: Long = System.currentTimeMillis()): Boolean {
+        require(status != OrderStatus.Completed)
+        return dao.updateStatus(orderId, status.name, atMillis, by, reason.trim()) > 0
+    }
+
     suspend fun markPrinted(orderId: Long) = dao.incrementPrintCount(orderId)
 
     suspend fun isEmpty() = dao.count() == 0
@@ -48,10 +58,14 @@ private fun OrderWithLines.toModel() = Order(
     discountPence = order.discountPence,
     note = order.note,
     tenderedPence = order.tenderedPence,
+    statusAtMillis = order.statusAt,
+    statusBy = order.statusBy,
+    statusReason = order.statusReason,
 )
 
 private fun Order.toEntity() = OrderEntity(
     id = id, number = number, type = type.name, status = status.name, createdAt = createdAtMillis,
     staffName = staffName, reference = reference.trim(), payment = payment.name, totalPence = totalPence, printCount = printCount,
     discountPence = discountPence, note = note.trim(), tenderedPence = tenderedPence,
+    statusAt = statusAtMillis, statusBy = statusBy, statusReason = statusReason,
 )

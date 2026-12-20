@@ -34,7 +34,7 @@ data class CashDrawerState(
     val result: DrawerResult? = null,
 ) {
     val opensToday get() = events.count { it.ok }
-    val manualOpensToday get() = events.count { it.ok && it.reason != DrawerReason.CashSale }
+    val manualOpensToday get() = events.count { it.ok && it.reason != DrawerReason.CashSale && it.reason != DrawerReason.Refund }
 }
 
 interface CashDrawerActions {

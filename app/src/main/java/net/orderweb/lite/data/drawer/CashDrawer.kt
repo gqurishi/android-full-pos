@@ -9,6 +9,7 @@ import net.orderweb.lite.data.printer.PrinterConfig
 /** Why the drawer was opened. */
 enum class DrawerReason(val label: String) {
     CashSale("Cash sale"),
+    Refund("Cash refund"),
     NoSale("No sale"),
     Change("Give change"),
     Float("Float / count"),
@@ -64,6 +65,14 @@ class CashDrawer(private val db: AppDatabase, private val hardware: DrawerHardwa
         val printer = hardware.drawerPrinter()?.takeIf { it.openDrawerOnCash } ?: return null
         val error = hardware.kick(printer)
         dao.insert(DrawerEventEntity(at = clock(), staffName = staffName, reason = DrawerReason.CashSale.name, orderNumber = orderNumber, error = error))
+        return error
+    }
+
+    /** After a cash refund: opens the drawer to hand the money back, and logs it. */
+    suspend fun openForRefund(staffName: String, orderNumber: Int): String? {
+        val printer = hardware.drawerPrinter() ?: return null
+        val error = hardware.kick(printer)
+        dao.insert(DrawerEventEntity(at = clock(), staffName = staffName, reason = DrawerReason.Refund.name, orderNumber = orderNumber, error = error))
         return error
     }
 

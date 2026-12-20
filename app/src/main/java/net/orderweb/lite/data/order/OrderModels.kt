@@ -20,6 +20,10 @@ data class Order(
     val note: String = "",
     /** Cash handed over by the customer, for cash sales. */
     val tenderedPence: Long? = null,
+    /** When it was refunded or voided, by whom and why. */
+    val statusAtMillis: Long? = null,
+    val statusBy: String = "",
+    val statusReason: String = "",
 ) {
     val subtotalPence: Long get() = lines.sumOf { it.totalPence }
     val totalPence: Long get() = (subtotalPence - discountPence).coerceAtLeast(0)
@@ -28,6 +32,14 @@ data class Order(
 
     /** VAT included in the total, per rate (UK prices include VAT). A discount reduces each rate in proportion. */
     val vatByRate: Map<Int, Long> get() = vatByRate(lines, discountPence)
+}
+
+/** VAT-inclusive takings per VAT rate (0% included) after an order [discount]. */
+fun grossByRate(lines: List<OrderLine>, discount: Long): Map<Int, Long> {
+    val subtotal = lines.sumOf { it.totalPence }
+    if (subtotal <= 0) return emptyMap()
+    val total = (subtotal - discount).coerceAtLeast(0)
+    return lines.groupBy { it.vatPercent }.mapValues { (_, l) -> l.sumOf { it.totalPence } * total / subtotal }
 }
 
 /** VAT inside VAT-inclusive [lines] after an order [discount], per rate, highest rate first. */

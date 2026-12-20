@@ -162,3 +162,24 @@ fun DialogButtons(onCancel: () -> Unit, onSave: () -> Unit) {
     ) { Text("Save", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 }
 
+
+/** A centred card over a dimmed screen, for confirmations. */
+@Composable
+fun ModalCard(width: Int = 520, onDismiss: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Scrim(onDismiss = onDismiss, alignment = Alignment.Center) {
+        Panel(Modifier.widthIn(max = width.dp).fillMaxWidth()) { androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) { content() } }
+    }
+}
+
+/** Cancel and confirm buttons for a [ModalCard]. */
+@Composable
+fun ModalButtons(confirm: String, enabled: Boolean = true, colour: Color = OrderWebBlue, onCancel: () -> Unit, onConfirm: () -> Unit) {
+    Spacer(Modifier.height(20.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(onClick = onCancel, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).height(56.dp)) { Text("Cancel", color = Ink, fontSize = 17.sp) }
+        Button(
+            onClick = onConfirm, enabled = enabled, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = colour),
+        ) { Text(confirm, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+    }
+}

@@ -117,6 +117,10 @@ fun CloudSyncContent(state: CloudSyncState, actions: CloudSyncActions, zone: Zon
                 SwitchRow("Printing till", "Print online orders here and confirm them to OrderWeb. Choose one till per restaurant.", f.printingTill) { v ->
                     actions.edit { it.copy(printingTill = v) }
                 }
+                Spacer(Modifier.height(12.dp))
+                SwitchRow("Send end-of-day reports", "Send each Z report to OrderWeb when the day is closed. Needs the restaurant key, not a device key.", f.sendReports) { v ->
+                    actions.edit { it.copy(sendReports = v) }
+                }
                 Spacer(Modifier.height(22.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(onClick = actions::testConnection, enabled = !state.testing, shape = RoundedCornerShape(12.dp), modifier = Modifier.height(52.dp)) {

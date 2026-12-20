@@ -48,6 +48,8 @@ class OrderWebLiteApp : Application() {
             override suspend fun kick(printer: net.orderweb.lite.data.printer.PrinterConfig) = printService.openDrawer(printer)
         })
     }
+    val reportSettings by lazy { net.orderweb.lite.data.report.PrefsReportSettings(this) }
+    val reportRepository by lazy { net.orderweb.lite.data.report.ReportRepository(database, cloudSettings, wakeOutbox = { cloudSync.wakeOutbox() }) }
     val salePrintSettings by lazy { net.orderweb.lite.data.printer.PrefsSalePrintSettings(this) }
     val heldOrders = net.orderweb.lite.feature.sale.HeldOrders()
     val cloudSettings by lazy { PrefsCloudSettingsStore(this) }

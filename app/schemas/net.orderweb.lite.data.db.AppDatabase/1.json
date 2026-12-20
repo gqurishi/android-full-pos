@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "b53103dc63e79d576d4dda0f1014e08d",
+    "identityHash": "0c9edd0809e4059728a43d269bf5d6dc",
     "entities": [
       {
         "tableName": "category",
@@ -466,7 +466,7 @@
       },
       {
         "tableName": "orders",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `number` INTEGER NOT NULL, `type` TEXT NOT NULL, `status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `staff_name` TEXT NOT NULL, `reference` TEXT NOT NULL, `payment` TEXT NOT NULL, `total_pence` INTEGER NOT NULL, `print_count` INTEGER NOT NULL, `discount_pence` INTEGER NOT NULL DEFAULT 0, `note` TEXT NOT NULL DEFAULT '', `tendered_pence` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `number` INTEGER NOT NULL, `type` TEXT NOT NULL, `status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `staff_name` TEXT NOT NULL, `reference` TEXT NOT NULL, `payment` TEXT NOT NULL, `total_pence` INTEGER NOT NULL, `print_count` INTEGER NOT NULL, `discount_pence` INTEGER NOT NULL DEFAULT 0, `note` TEXT NOT NULL DEFAULT '', `tendered_pence` INTEGER, `status_at` INTEGER, `status_by` TEXT NOT NULL DEFAULT '', `status_reason` TEXT NOT NULL DEFAULT '')",
         "fields": [
           {
             "fieldPath": "id",
@@ -546,6 +546,25 @@
             "fieldPath": "tenderedPence",
             "columnName": "tendered_pence",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "statusAt",
+            "columnName": "status_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "statusBy",
+            "columnName": "status_by",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "statusReason",
+            "columnName": "status_reason",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           }
         ],
         "primaryKey": {
@@ -1009,11 +1028,90 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_drawer_event_at` ON `${TABLE_NAME}` (`at`)"
           }
         ]
+      },
+      {
+        "tableName": "z_report",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `number` INTEGER NOT NULL, `business_date` TEXT NOT NULL, `closed_at` INTEGER NOT NULL, `closed_by` TEXT NOT NULL, `json` TEXT NOT NULL, `cloud_state` TEXT NOT NULL, `cloud_error` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "number",
+            "columnName": "number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "businessDate",
+            "columnName": "business_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "closedAt",
+            "columnName": "closed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "closedBy",
+            "columnName": "closed_by",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "json",
+            "columnName": "json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cloudState",
+            "columnName": "cloud_state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cloudError",
+            "columnName": "cloud_error",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_z_report_number",
+            "unique": true,
+            "columnNames": [
+              "number"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_z_report_number` ON `${TABLE_NAME}` (`number`)"
+          },
+          {
+            "name": "index_z_report_business_date",
+            "unique": true,
+            "columnNames": [
+              "business_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_z_report_business_date` ON `${TABLE_NAME}` (`business_date`)"
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b53103dc63e79d576d4dda0f1014e08d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0c9edd0809e4059728a43d269bf5d6dc')"
     ]
   }
 }

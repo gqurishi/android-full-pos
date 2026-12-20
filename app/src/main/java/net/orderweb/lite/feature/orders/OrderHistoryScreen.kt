@@ -46,6 +46,8 @@ import net.orderweb.lite.data.order.Order
 import net.orderweb.lite.data.order.OrderStatus
 import net.orderweb.lite.data.order.OrderType
 import net.orderweb.lite.ui.components.Chip
+import net.orderweb.lite.ui.components.ModalButtons
+import net.orderweb.lite.ui.components.ModalCard
 import net.orderweb.lite.ui.components.Panel
 import net.orderweb.lite.ui.components.Tag
 import net.orderweb.lite.ui.theme.Accent
@@ -91,7 +93,8 @@ fun OrderHistoryContent(state: OrderHistoryState, actions: OrderHistoryActions, 
             dismissButton = { androidx.compose.material3.TextButton(onClick = { picking = false }) { Text("Cancel", color = Ink) } },
         ) { androidx.compose.material3.DatePicker(picker) }
     }
-    Row(modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    Box(modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,6 +155,29 @@ fun OrderHistoryContent(state: OrderHistoryState, actions: OrderHistoryActions, 
             }
         }
     }
+    state.statusChange?.let { StatusDialog(it, actions) }
+    }
+}
+
+@Composable
+private fun StatusDialog(c: StatusChange, actions: OrderHistoryActions) {
+    val refund = c.status == OrderStatus.Refunded
+    ModalCard(onDismiss = actions::cancelStatus) {
+        Text(if (refund) "Refund order #${c.order.number}?" else "Void order #${c.order.number}?", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            if (refund) "Give back ${formatPence(c.order.totalPence)} by ${c.order.payment.label.lowercase()}. It comes off today's sales in Reports." +
+                (if (c.order.payment == net.orderweb.lite.data.order.PaymentMethod.Cash) " The cash drawer opens." else " Refund it on the card terminal too.")
+            else "Use this for a sale rung up by mistake, before the day is closed. It is left out of Reports.",
+            color = InkMuted, fontSize = 15.sp,
+        )
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = c.reason, onValueChange = actions::editStatusReason, label = { Text("Reason") }, singleLine = true,
+            isError = c.error != null, supportingText = c.error?.let { { Text(it) } },
+            shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+        )
+        ModalButtons(if (c.busy) "Saving…" else if (refund) "Refund" else "Void", enabled = !c.busy, colour = ErrorRed, onCancel = actions::cancelStatus, onConfirm = actions::confirmStatus)
+    }
 }
 
 private val Time = DateTimeFormatter.ofPattern("HH:mm", Locale.UK)
@@ -211,7 +237,11 @@ private fun OrderDetail(order: Order, state: OrderHistoryState, actions: OrderHi
             Detail("Served by", order.staffName)
             if (order.reference.isNotBlank()) Detail(if (order.type == OrderType.EatIn) "Table" else "Name", order.reference.removePrefix("Table ").trim())
             Detail("Payment", order.payment.label)
-            if (order.status != OrderStatus.Completed) Detail("Status", order.status.label, ErrorRed)
+            if (order.status != OrderStatus.Completed) {
+                Detail("Status", order.status.label + (order.statusAtMillis?.let { " " + whenText(it, zone) } ?: ""), ErrorRed)
+                if (order.statusBy.isNotBlank()) Detail("By", order.statusBy)
+                if (order.statusReason.isNotBlank()) Detail("Reason", order.statusReason)
+            }
             Spacer(Modifier.height(14.dp))
             HorizontalDivider(color = CardBorder)
             order.lines.forEach { line ->
@@ -274,6 +304,17 @@ private fun OrderDetail(order: Order, state: OrderHistoryState, actions: OrderHi
                 when (order.printCount) { 0 -> "Not reprinted yet"; 1 -> "Reprinted once"; else -> "Reprinted ${order.printCount} times" },
                 color = InkMuted, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
             )
+            if (state.canRefund && order.status == OrderStatus.Completed) {
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { actions.askStatus(order, OrderStatus.Refunded) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).height(50.dp),
+                    ) { Text("Refund", color = ErrorRed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { actions.askStatus(order, OrderStatus.Void) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).height(50.dp),
+                    ) { Text("Void", color = ErrorRed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            }
         }
     }
 }

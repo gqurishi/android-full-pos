@@ -162,7 +162,7 @@ private fun EventRow(e: DrawerEvent, zone: ZoneId) {
         Text(Instant.ofEpochMilli(e.atMillis).atZone(zone).format(DateTimeFormatter.ofPattern("HH:mm", Locale.UK)), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(60.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                if (e.reason == DrawerReason.CashSale && e.orderNumber != null) "Cash sale #${e.orderNumber}" else e.reason.label,
+                if (e.orderNumber != null) "${e.reason.label} #${e.orderNumber}" else e.reason.label,
                 color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium,
             )
             Text(listOf(e.staffName, e.note).filter { it.isNotBlank() }.joinToString(" · "), color = InkMuted, fontSize = 13.sp)

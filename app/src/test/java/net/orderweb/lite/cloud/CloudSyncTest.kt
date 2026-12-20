@@ -299,5 +299,43 @@ class CloudSyncServerTest {
         assertTrue(pulls.any { it.queryParameter("status") == "refunded" })
     }
 
+    @Test fun `z report refused for the key fails alone, then goes when accepted`() = runBlocking {
+        var accept = false
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requests += request
+                return when (request.url.encodedPath) {
+                    "/ws/pos/test-rest" -> MockResponse.Builder().webSocketUpgrade(object : WebSocketListener() {
+                        override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send("""{"type":"connected"}""") }
+                        override fun onMessage(webSocket: WebSocket, text: String) { webSocket.send("""{"type":"pong"}""") }
+                    }).build()
+                    "/api/pos/reports/daily" -> if (accept) json("""{"success":true}""") else MockResponse.Builder().code(401).body("""{"error":"Restaurant key required"}""").build()
+                    "/api/pos/pull-orders" -> json("""{"success":true,"orders":[],"timestamp":"2026-12-18T18:31:00.000Z"}""")
+                    else -> json("""{"success":true}""")
+                }
+            }
+        }
+        val store = store().also { it.update { s -> s.copy(sendReports = true) } }
+        val sync = engine(store)
+        val reports = net.orderweb.lite.data.report.ReportRepository(db, store, wakeOutbox = { sync.wakeOutbox() })
+        sync.restart()
+        waitFor("online") { sync.status.value.connection == Connection.Online }
+        val day = java.time.LocalDate.of(2026, 12, 18)
+        reports.closeDay(day, net.orderweb.lite.data.report.SalesReport(0, 1, orderCount = 3, grossPence = 1250, cashPence = 500, cardPence = 750), "Admin")
+        waitFor("report refused") { reports.zFor(day)?.cloud == net.orderweb.lite.data.report.CloudState.Failed }
+        assertTrue(reports.zFor(day)!!.cloudError!!.contains("restaurant key"))
+        delay(300)
+        assertEquals("online orders keep running", Connection.Online, sync.status.value.connection)
+        val body = JSONObject(requests.first { it.url.encodedPath == "/api/pos/reports/daily" }.body!!.utf8())
+        assertEquals("2026-12-18", body.getString("reportDate"))
+        assertEquals(12.5, body.getDouble("totalSales"), 0.001)
+        assertEquals(5.0, body.getDouble("cashSales"), 0.001)
+        assertEquals(3, body.getInt("totalOrders"))
+
+        accept = true
+        assertEquals(null, reports.send(1))
+        waitFor("report sent") { reports.zFor(day)?.cloud == net.orderweb.lite.data.report.CloudState.Sent }
+    }
+
     private fun json(body: String) = MockResponse.Builder().code(200).setHeader("Content-Type", "application/json").body(body).build()
 }

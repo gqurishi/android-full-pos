@@ -21,6 +21,7 @@ sealed interface Destination {
     data object OnlineOrders : Destination
     data object CloudSync : Destination
     data object CashDrawer : Destination
+    data object Reports : Destination
 
     /** Stand-in for a feature that is not built yet. */
     data class Placeholder(val feature: Feature) : Destination
@@ -36,6 +37,7 @@ sealed interface Destination {
             Feature.OnlineOrders -> OnlineOrders
             Feature.CloudSync -> CloudSync
             Feature.CashDrawer -> CashDrawer
+            Feature.Reports -> Reports
             else -> Placeholder(feature)
         }
     }

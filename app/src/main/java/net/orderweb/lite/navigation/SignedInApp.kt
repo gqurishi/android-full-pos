@@ -26,6 +26,7 @@ class FeatureScreens(
     val onlineOrders: @Composable () -> Unit = {},
     val cloudSync: @Composable () -> Unit = {},
     val cashDrawer: @Composable () -> Unit = {},
+    val reports: @Composable () -> Unit = {},
     /** The till for one order type. Calls [frame] with the screen's state and actions. */
     val sale: @Composable (type: OrderType, frame: @Composable (SaleState, SaleActions) -> Unit) -> Unit = { _, _ -> },
 )
@@ -83,6 +84,7 @@ fun SignedInApp(
         }
         Destination.Printers -> page("Printers") { if (isAdmin) screens.printers() else AdminOnly() }
         Destination.CashDrawer -> page("Cash drawer") { if (isAdmin) screens.cashDrawer() else AdminOnly() }
+        Destination.Reports -> page("Reports") { if (isAdmin) screens.reports() else AdminOnly() }
         Destination.CloudSync -> page("Cloud sync") { if (isAdmin) screens.cloudSync() else AdminOnly() }
         Destination.BusinessProfile -> page("Business profile") { if (isAdmin) screens.businessProfile() else AdminOnly() }
         is Destination.Placeholder -> page(destination.feature.title) {

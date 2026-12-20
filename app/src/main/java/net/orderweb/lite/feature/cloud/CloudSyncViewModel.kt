@@ -30,6 +30,7 @@ data class CloudForm(
     val newKey: String = "",
     val enabled: Boolean = false,
     val printingTill: Boolean = true,
+    val sendReports: Boolean = false,
 )
 
 data class TestResult(val ok: Boolean, val text: String)
@@ -44,7 +45,7 @@ data class CloudSyncState(
     val test: TestResult? = null,
     val message: String? = null,
 ) {
-    val dirty get() = form.newKey.isNotBlank() || form != CloudForm(saved.baseUrl, saved.slug, saved.deviceId, "", saved.enabled, saved.printingTill)
+    val dirty get() = form.newKey.isNotBlank() || form != CloudForm(saved.baseUrl, saved.slug, saved.deviceId, "", saved.enabled, saved.printingTill, saved.sendReports)
 }
 
 interface CloudSyncActions {
@@ -89,7 +90,7 @@ class CloudSyncViewModel(
         if (f.newKey.isNotBlank()) store.setApiKey(f.newKey)
         store.update {
             it.copy(
-                baseUrl = f.baseUrl, slug = f.slug, deviceId = f.deviceId, enabled = f.enabled, printingTill = f.printingTill,
+                baseUrl = f.baseUrl, slug = f.slug, deviceId = f.deviceId, enabled = f.enabled, printingTill = f.printingTill, sendReports = f.sendReports,
                 // A different restaurant starts again as a first install, so old orders are reviewed, not printed.
                 lastSync = if (connectionChanged) null else it.lastSync,
             )
@@ -149,4 +150,4 @@ class CloudSyncViewModel(
     }
 }
 
-private fun CloudSettings.toForm() = CloudForm(baseUrl, slug, deviceId, "", enabled, printingTill)
+private fun CloudSettings.toForm() = CloudForm(baseUrl, slug, deviceId, "", enabled, printingTill, sendReports)

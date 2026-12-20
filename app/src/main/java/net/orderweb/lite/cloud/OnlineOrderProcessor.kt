@@ -50,6 +50,8 @@ object ApiPaths {
     const val RECEIVED = "api/pos/orders/received"
     const val ACK = "api/pos/orders/ack"
     const val HEARTBEAT = "api/pos/heartbeat"
+    /** Restaurant key only. Field names agreed with OrderWeb before going live. */
+    const val DAILY_REPORT = "api/pos/reports/daily"
 }
 
 /**

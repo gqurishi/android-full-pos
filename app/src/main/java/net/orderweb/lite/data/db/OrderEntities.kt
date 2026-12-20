@@ -28,6 +28,10 @@ data class OrderEntity(
     @ColumnInfo(name = "discount_pence", defaultValue = "0") val discountPence: Long = 0,
     @ColumnInfo(defaultValue = "") val note: String = "",
     @ColumnInfo(name = "tendered_pence") val tenderedPence: Long? = null,
+    /** When it was refunded or voided. */
+    @ColumnInfo(name = "status_at") val statusAt: Long? = null,
+    @ColumnInfo(name = "status_by", defaultValue = "") val statusBy: String = "",
+    @ColumnInfo(name = "status_reason", defaultValue = "") val statusReason: String = "",
 )
 
 @Entity(
@@ -57,6 +61,14 @@ interface OrderDao {
     @Transaction
     @Query("SELECT * FROM orders WHERE created_at >= :fromMillis AND created_at < :toMillis ORDER BY created_at DESC, id DESC")
     fun observeBetween(fromMillis: Long, toMillis: Long): Flow<List<OrderWithLines>>
+
+    /** Orders sold, refunded or voided in [fromMillis, toMillis), for reports. */
+    @Transaction
+    @Query("SELECT * FROM orders WHERE (created_at >= :fromMillis AND created_at < :toMillis) OR (status_at >= :fromMillis AND status_at < :toMillis) ORDER BY created_at")
+    fun observeActivityBetween(fromMillis: Long, toMillis: Long): Flow<List<OrderWithLines>>
+
+    @Query("UPDATE orders SET status = :status, status_at = :at, status_by = :by, status_reason = :reason WHERE id = :id AND status = 'Completed'")
+    suspend fun updateStatus(id: Long, status: String, at: Long, by: String, reason: String): Int
 
     @Query("SELECT COALESCE(MAX(number), 1000) FROM orders")
     suspend fun maxNumber(): Int

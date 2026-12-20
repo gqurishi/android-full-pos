@@ -190,7 +190,21 @@ class MainActivity : ComponentActivity() {
             )
         },
         orderHistory = {
-            val vm: OrderHistoryViewModel = viewModel(factory = OrderHistoryViewModel.Factory(app.orderRepository, app.businessRepository, app.database.cloudDao().observeOrders()))
+            val who = login.session.collectAsStateWithLifecycle().value
+            val vm: OrderHistoryViewModel = viewModel(
+                key = "history-${who?.id}",
+                factory = OrderHistoryViewModel.Factory(
+                    app.orderRepository, app.businessRepository, app.database.cloudDao().observeOrders(),
+                    staffName = who?.name ?: "", canRefund = who?.role == net.orderweb.lite.data.staff.StaffRole.Admin,
+                    hooks = object : net.orderweb.lite.feature.orders.RefundHooks {
+                        override suspend fun isDayClosed(millis: Long): Boolean {
+                            val day = net.orderweb.lite.data.report.BusinessDay(app.reportSettings.dayEndHour.value).dateOf(millis, java.time.ZoneId.systemDefault())
+                            return app.reportRepository.zFor(day) != null
+                        }
+                        override suspend fun cashRefund(order: Order) { app.cashDrawer.openForRefund(who?.name ?: "", order.number) }
+                    },
+                ),
+            )
             val s by vm.state.collectAsStateWithLifecycle()
             val actions = remember(vm) { vm.actions(ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity))) }
             OrderHistoryContent(s, actions)
@@ -234,6 +248,25 @@ class MainActivity : ComponentActivity() {
             )
             val s by vm.state.collectAsStateWithLifecycle()
             net.orderweb.lite.feature.drawer.CashDrawerContent(s, vm)
+        },
+        reports = {
+            val who = login.session.collectAsStateWithLifecycle().value
+            val vm: net.orderweb.lite.feature.reports.ReportsViewModel = viewModel(
+                key = "reports-${who?.id}",
+                factory = net.orderweb.lite.feature.reports.ReportsViewModel.Factory(
+                    app.orderRepository, app.reportRepository, app.reportSettings, app.cashDrawer,
+                    app.database.cloudDao().observeOrders().map { list ->
+                        list.mapNotNull { e ->
+                            runCatching { net.orderweb.lite.data.report.OnlineSale.of(net.orderweb.lite.data.cloud.OnlineOrder.parse(org.json.JSONObject(e.json)), e.createdAt, e.cancelled) }.getOrNull()
+                        }
+                    },
+                    { app.businessRepository.profile.first() },
+                    ThermalReceiptPrinter(app.printService, SystemReceiptPrinter(this@MainActivity)),
+                    who?.name ?: "",
+                ),
+            )
+            val s by vm.state.collectAsStateWithLifecycle()
+            net.orderweb.lite.feature.reports.ReportsContent(s, vm)
         },
         printers = {
             val vm: PrintersViewModel = viewModel(

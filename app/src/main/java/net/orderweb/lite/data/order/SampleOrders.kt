@@ -39,10 +39,13 @@ object SampleOrders {
                 val lines = (1..random.nextInt(1, 5)).map { menu.random(random).copy(quantity = if (random.nextInt(6) == 0) 2 else 1) }
                     .groupBy { it.name to it.options }.map { (_, same) -> same.first().copy(quantity = same.sumOf { it.quantity }) }
                 val type = if (random.nextBoolean()) OrderType.EatIn else OrderType.Takeaway
+                val refunded = random.nextInt(25) == 0
                 Order(
                     number = 0,
                     type = type,
-                    status = if (random.nextInt(25) == 0) OrderStatus.Refunded else OrderStatus.Completed,
+                    status = if (refunded) OrderStatus.Refunded else OrderStatus.Completed,
+                    statusAtMillis = if (refunded) at + 20 * 60_000 else null,
+                    statusReason = if (refunded) "Wrong order" else "",
                     createdAtMillis = at,
                     staffName = staff.random(random),
                     reference = if (type == OrderType.EatIn) "Table ${random.nextInt(1, 13)}" else listOf("", "", "Jess", "Mo", "Daniel").random(random),

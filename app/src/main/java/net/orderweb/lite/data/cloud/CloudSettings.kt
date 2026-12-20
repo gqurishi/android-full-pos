@@ -26,6 +26,8 @@ data class CloudSettings(
     val printingTill: Boolean = true,
     /** Time of the last fully successful catch-up, from the server's clock (ISO UTC). */
     val lastSync: String? = null,
+    /** Send each Z report to OrderWeb. The daily report API needs the restaurant key, not a device key. */
+    val sendReports: Boolean = false,
 ) {
     val isConfigured get() = slug.isNotBlank() && hasApiKey && deviceId.isNotBlank() && baseUrl.isNotBlank()
 
@@ -59,6 +61,7 @@ class PrefsCloudSettingsStore(context: Context) : CloudSettingsStore {
             enabled = prefs.getBoolean("enabled", false),
             printingTill = prefs.getBoolean("printing_till", true),
             lastSync = prefs.getString("last_sync", null),
+            sendReports = prefs.getBoolean("send_reports", false),
         )
     }
 
@@ -72,6 +75,7 @@ class PrefsCloudSettingsStore(context: Context) : CloudSettingsStore {
             .putBoolean("enabled", s.enabled)
             .putBoolean("printing_till", s.printingTill)
             .putString("last_sync", s.lastSync)
+            .putBoolean("send_reports", s.sendReports)
             .apply()
         _settings.value = s.copy(baseUrl = s.baseUrl.trim().trimEnd('/'), slug = s.slug.trim(), deviceId = s.deviceId.trim(), hasApiKey = prefs.contains("api_key"))
     }

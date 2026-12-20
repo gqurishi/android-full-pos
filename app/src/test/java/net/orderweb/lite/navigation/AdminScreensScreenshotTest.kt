@@ -161,6 +161,24 @@ class OrderHistoryScreenshotTest {
         shot("orders_3_with_online", net.orderweb.lite.feature.orders.OrderHistoryState(orders = todays, online = web, selectedOnlineId = "w1"), Staff(1, "Admin", StaffRole.Admin))
     }
 
+    @Test fun refund() {
+        val o = todays.first { it.status == net.orderweb.lite.data.order.OrderStatus.Completed }.copy(payment = net.orderweb.lite.data.order.PaymentMethod.Cash)
+        shot(
+            "orders_5_refund",
+            net.orderweb.lite.feature.orders.OrderHistoryState(
+                orders = todays.map { if (it.id == o.id) o else it }, selectedId = o.id, canRefund = true,
+                statusChange = net.orderweb.lite.feature.orders.StatusChange(o, net.orderweb.lite.data.order.OrderStatus.Refunded, "Cold coffee"),
+            ),
+            Staff(1, "Admin", StaffRole.Admin),
+        )
+    }
+
+    @Test fun refundButtons() = shot(
+        "orders_6_refund_buttons",
+        net.orderweb.lite.feature.orders.OrderHistoryState(orders = todays, selectedId = todays.first { it.status == net.orderweb.lite.data.order.OrderStatus.Completed }.id, canRefund = true),
+        Staff(1, "Admin", StaffRole.Admin),
+    )
+
     @Test fun pickedDay() = shot(
         "orders_4_picked_day",
         net.orderweb.lite.feature.orders.OrderHistoryState(day = today.minusDays(1), orders = orders.filter { java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(zone).toLocalDate() == today.minusDays(1) }.also { }, selectedId = null),
